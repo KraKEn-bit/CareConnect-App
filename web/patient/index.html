@@ -1,61 +1,54 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CareConnect | Patient</title>
-    <link rel="stylesheet" href="/shared/style.css" />
-    <link rel="stylesheet" href="patient.css" />
-    <script defer src="/shared/mock-data.js"></script>
-    <script defer src="/shared/api.js"></script>
-    <script defer src="scan.js"></script>
-    <script defer src="patient.js"></script>
-  </head>
-  <body>
-    <header>
-      <nav><strong class="brand">CareConnect</strong></nav>
-    </header>
-    <main class="login">
-      <p id="mock" hidden>Demo mode · Sample readings reset on reload</p>
-      <section id="login-section">
-        <h1>Patient sign in</h1>
-        <p>Track your oxygen levels and pulse.</p>
-        <form id="login">
-          <label>Email<input id="email" type="email" autocomplete="username" required /></label>
-          <label
-            >Password<input id="password" type="password" autocomplete="current-password" required
-          /></label>
-          <p id="error" role="alert"></p>
-          <button>Sign in</button>
-        </form>
-        <button id="show-signup" type="button" class="secondary switch-auth">New patient? Create account</button>
-      </section>
-      <section id="signup-section" hidden>
-        <h1>Create patient account</h1>
-        <p>Register to record your readings.</p>
-        <form id="signup">
-          <label>Full name<input id="su-name" type="text" autocomplete="name" required /></label>
-          <label>Email<input id="su-email" type="email" autocomplete="email" required /></label>
-          <label
-            >Password<input id="su-password" type="password" minlength="6" autocomplete="new-password" required
-          /></label>
-          <label>Date of birth (optional)<input id="su-dob" type="date" /></label>
-          <label
-            >Sex (optional)
-            <select id="su-sex">
-              <option value="">Prefer not to say</option>
-              <option value="female">Female</option>
-              <option value="male">Male</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-          <label>Phone (optional)<input id="su-phone" type="tel" autocomplete="tel" /></label>
-          <label>Emergency contact (optional)<input id="su-emergency" type="text" /></label>
-          <p id="su-error" role="alert"></p>
-          <button>Create account</button>
-        </form>
-        <button id="show-login" type="button" class="secondary switch-auth">Already have an account? Sign in</button>
-      </section>
-    </main>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c5a61">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="patient.css">
+<title>CareConnect · Sign in</title>
+</head>
+<body class="p-auth">
+<div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
+<main class="p-auth-wrap">
+  <div class="p-auth-top">
+    <div id="brand-slot"></div>
+    <h1 id="auth-title">Your oxygen readings, seen by your doctor.</h1>
+    <p id="auth-sub">Measure at home, add the reading here, and your doctor gets it straight away.</p>
+  </div>
+
+  <form id="login-form" class="card card-pad form" novalidate>
+    <label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" required></label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button class="btn block lg" type="submit">Sign in</button>
+    <p class="small muted center">Demo: patient@demo.com · demo123</p>
+    <button type="button" class="link-btn" id="to-signup">New here? Create an account</button>
+  </form>
+
+  <form id="signup-form" class="card card-pad form" novalidate hidden>
+    <label class="field"><span>Full name</span><input id="su-name" autocomplete="name" required></label>
+    <label class="field"><span>Email</span><input id="su-email" type="email" autocomplete="email" required></label>
+    <label class="field"><span>Password</span><input id="su-password" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label class="field"><span>Your doctor</span><select id="su-doctor" required><option value="">Loading doctors…</option></select></label>
+    <div class="row-2">
+      <label class="field"><span>Date of birth</span><input id="su-dob" type="date"></label>
+      <label class="field"><span>Sex</span><select id="su-sex"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
+    </div>
+    <label class="field"><span>Phone</span><input id="su-phone" type="tel" autocomplete="tel"></label>
+    <label class="field"><span>Emergency contact (name and phone)</span><input id="su-emergency"></label>
+    <p id="signup-error" class="error" role="alert"></p>
+    <button class="btn block lg" type="submit">Create account</button>
+    <button type="button" class="link-btn" id="to-login">Already have an account? Sign in</button>
+  </form>
+</main>
+<script src="/shared/mock-data.js"></script>
+<script src="/shared/api.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="patient.js"></script>
+</body>
 </html>
