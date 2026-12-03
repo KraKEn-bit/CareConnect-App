@@ -127,7 +127,8 @@ p:empty {
   color: #093f38;
 }
 button,
-input {
+input,
+select {
   min-height: 50px;
   font-size: 18px;
 }
@@ -143,12 +144,16 @@ label {
   margin-bottom: 16px;
   font-weight: 600;
 }
-input {
+input,
+select {
   display: block;
   margin-top: 5px;
   font-weight: 400;
   border-color: #81999b;
   max-width: 100%;
+}
+.switch-auth {
+  margin-top: 12px;
 }
 .login button,
 canvas {

@@ -89,6 +89,10 @@
   font-weight: 600;
 }
 
+.switch-btn {
+  margin-top: 0.75rem;
+}
+
 /* Headers & Summaries */
 .list-header,
 .detail-header {

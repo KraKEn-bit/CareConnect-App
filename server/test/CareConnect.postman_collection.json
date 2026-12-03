@@ -19,6 +19,56 @@
       }
     },
     {
+      "name": "Auth - Patient Signup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('patientToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"New Patient\",\n  \"email\": \"newpatient@demo.com\",\n  \"password\": \"demo123\",\n  \"role\": \"patient\",\n  \"date_of_birth\": \"1975-05-20\",\n  \"sex\": \"female\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/signup"
+      }
+    },
+    {
+      "name": "Auth - Doctor Signup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('doctorToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Dr. New\",\n  \"email\": \"newdoctor@demo.com\",\n  \"password\": \"demo123\",\n  \"role\": \"doctor\",\n  \"specialty\": \"Internal Medicine\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/signup"
+      }
+    },
+    {
       "name": "Auth - Doctor Login",
       "event": [
         {

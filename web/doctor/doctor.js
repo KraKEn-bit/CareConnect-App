@@ -89,6 +89,26 @@
 
     const errorEl = document.getElementById('login-error');
     const submitBtn = document.getElementById('login-btn');
+    const signupForm = document.getElementById('signup-form');
+    const signupErrorEl = document.getElementById('signup-error');
+    const signupBtn = document.getElementById('signup-btn');
+    const showSignupBtn = document.getElementById('show-signup-btn');
+    const showLoginBtn = document.getElementById('show-login-btn');
+
+    if (showSignupBtn && signupForm) {
+      showSignupBtn.addEventListener('click', () => {
+        form.classList.add('hidden');
+        signupForm.classList.remove('hidden');
+        errorEl.textContent = '';
+      });
+    }
+    if (showLoginBtn && signupForm) {
+      showLoginBtn.addEventListener('click', () => {
+        signupForm.classList.add('hidden');
+        form.classList.remove('hidden');
+        signupErrorEl.textContent = '';
+      });
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -112,6 +132,35 @@
         submitBtn.disabled = false;
       }
     });
+
+    if (signupForm) {
+      signupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        signupErrorEl.textContent = '';
+        if (CC.MOCK) {
+          signupErrorEl.textContent = 'Sign up requires the live server (remove ?mock=1).';
+          return;
+        }
+        signupBtn.disabled = true;
+
+        try {
+          const payload = {
+            name: document.getElementById('su-name').value.trim(),
+            email: document.getElementById('su-email').value.trim(),
+            password: document.getElementById('su-password').value,
+            role: 'doctor',
+            specialty: document.getElementById('su-specialty').value.trim() || undefined,
+            phone: document.getElementById('su-phone').value.trim() || undefined,
+          };
+          const { token, user } = await CC.api('POST', '/auth/signup', payload);
+          CC.saveLogin(token, user);
+          location.href = 'patients.html' + location.search;
+        } catch (err) {
+          signupErrorEl.textContent = err?.message || 'Could not create account';
+          signupBtn.disabled = false;
+        }
+      });
+    }
   }
 
   // --- Commit 2 & 4: Patient List (patients.html) ---

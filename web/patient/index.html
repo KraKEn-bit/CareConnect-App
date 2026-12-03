@@ -17,7 +17,7 @@
     </header>
     <main class="login">
       <p id="mock" hidden>Demo mode · Sample readings reset on reload</p>
-      <section>
+      <section id="login-section">
         <h1>Patient sign in</h1>
         <p>Track your oxygen levels and pulse.</p>
         <form id="login">
@@ -28,6 +28,33 @@
           <p id="error" role="alert"></p>
           <button>Sign in</button>
         </form>
+        <button id="show-signup" type="button" class="secondary switch-auth">New patient? Create account</button>
+      </section>
+      <section id="signup-section" hidden>
+        <h1>Create patient account</h1>
+        <p>Register to record your readings.</p>
+        <form id="signup">
+          <label>Full name<input id="su-name" type="text" autocomplete="name" required /></label>
+          <label>Email<input id="su-email" type="email" autocomplete="email" required /></label>
+          <label
+            >Password<input id="su-password" type="password" minlength="6" autocomplete="new-password" required
+          /></label>
+          <label>Date of birth (optional)<input id="su-dob" type="date" /></label>
+          <label
+            >Sex (optional)
+            <select id="su-sex">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>Phone (optional)<input id="su-phone" type="tel" autocomplete="tel" /></label>
+          <label>Emergency contact (optional)<input id="su-emergency" type="text" /></label>
+          <p id="su-error" role="alert"></p>
+          <button>Create account</button>
+        </form>
+        <button id="show-login" type="button" class="secondary switch-auth">Already have an account? Sign in</button>
       </section>
     </main>
   </body>

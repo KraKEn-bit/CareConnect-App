@@ -116,4 +116,56 @@ test('Backend API integration flow', async (t) => {
 
   const unassigned = await api('GET', '/doctor/patients/999999/readings?days=30', null, doctorToken);
   assert.strictEqual(unassigned.status, 403);
+
+  const uniqueTag = Date.now();
+  const patientSignup = await api('POST', '/auth/signup', {
+    name: 'New Test Patient',
+    email: `newpatient.${uniqueTag}@demo.com`,
+    password: 'password123',
+    role: 'patient',
+    date_of_birth: '1975-05-20',
+    sex: 'female',
+  });
+  assert.strictEqual(patientSignup.status, 201);
+  assert.strictEqual(patientSignup.data.user.role, 'patient');
+  assert.strictEqual(typeof patientSignup.data.token, 'string');
+
+  const newPatientReading = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 96, pulse: 78, source: 'manual' },
+    patientSignup.data.token
+  );
+  assert.strictEqual(newPatientReading.status, 201);
+  assert.strictEqual(newPatientReading.data.flag.level, 'green');
+
+  const duplicateSignup = await api('POST', '/auth/signup', {
+    name: 'Duplicate User',
+    email: `NEWPATIENT.${uniqueTag}@demo.com`,
+    password: 'password123',
+    role: 'patient',
+  });
+  assert.strictEqual(duplicateSignup.status, 409);
+
+  const doctorSignup = await api('POST', '/auth/signup', {
+    name: 'Dr. New Test',
+    email: `newdoctor.${uniqueTag}@demo.com`,
+    password: 'password123',
+    role: 'doctor',
+    specialty: 'General Medicine',
+  });
+  assert.strictEqual(doctorSignup.status, 201);
+  assert.strictEqual(doctorSignup.data.user.role, 'doctor');
+
+  const newDoctorPatients = await api('GET', '/doctor/patients', null, doctorSignup.data.token);
+  assert.strictEqual(newDoctorPatients.status, 200);
+  assert.deepStrictEqual(newDoctorPatients.data, []);
+
+  const badRoleSignup = await api('POST', '/auth/signup', {
+    name: 'Admin Attempt',
+    email: `badrole.${uniqueTag}@demo.com`,
+    password: 'password123',
+    role: 'admin',
+  });
+  assert.strictEqual(badRoleSignup.status, 400);
 });

@@ -8,6 +8,139 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const TOKEN_TTL = '7d';
+const BCRYPT_ROUNDS = 10;
+const PG_UNIQUE_VIOLATION = '23505';
+const SIGNUP_ROLES = new Set(['patient', 'doctor']);
+const ALLOWED_SEX = new Set(['male', 'female', 'other']);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function optionalTrimmed(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function validateDateOfBirth(raw) {
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof raw !== 'string' || !DATE_RE.test(raw.trim())) {
+    throw httpError(400, 'date_of_birth must be YYYY-MM-DD');
+  }
+  const dateStr = raw.trim();
+  const parsed = new Date(dateStr + 'T00:00:00Z');
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dateStr) {
+    throw httpError(400, 'date_of_birth must be a valid calendar date');
+  }
+  if (parsed > new Date()) {
+    throw httpError(400, 'date_of_birth cannot be in the future');
+  }
+  return dateStr;
+}
+
+function validateSignupInput(body) {
+  const {
+    name,
+    email,
+    password,
+    role = 'patient',
+    date_of_birth: rawDob,
+    sex: rawSex,
+    phone: rawPhone,
+    emergency_contact: rawEmergencyContact,
+    specialty: rawSpecialty,
+  } = body || {};
+
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 120) {
+    throw httpError(400, 'Name is required (max 120 characters)');
+  }
+  if (typeof email !== 'string' || !EMAIL_RE.test(email.trim())) {
+    throw httpError(400, 'Valid email is required');
+  }
+  if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
+    throw httpError(400, 'Password must be between 6 and 128 characters');
+  }
+  if (!SIGNUP_ROLES.has(role)) {
+    throw httpError(400, 'role must be patient or doctor');
+  }
+
+  const dob = role === 'patient' ? validateDateOfBirth(rawDob) : null;
+  const sex = optionalTrimmed(rawSex);
+  if (role === 'patient' && sex !== null && !ALLOWED_SEX.has(sex)) {
+    throw httpError(400, 'sex must be male, female, or other');
+  }
+
+  return {
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    password,
+    role,
+    dob,
+    sex: role === 'patient' ? sex : null,
+    phone: optionalTrimmed(rawPhone),
+    emergencyContact: role === 'patient' ? optionalTrimmed(rawEmergencyContact) : null,
+    specialty: role === 'doctor' ? optionalTrimmed(rawSpecialty) : null,
+  };
+}
+
+function signToken(user) {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not configured');
+  }
+  return jwt.sign(user, secret, { expiresIn: TOKEN_TTL });
+}
+
+router.post(
+  '/signup',
+  asyncHandler(async (req, res) => {
+    const input = validateSignupInput(req.body);
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET is not configured');
+    }
+
+    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const client = await db.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, role`,
+        [input.name, input.email, passwordHash, input.role]
+      );
+      const row = rows[0];
+
+      if (input.role === 'patient') {
+        await client.query(
+          `INSERT INTO patients (user_id, date_of_birth, sex, phone, emergency_contact)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [row.id, input.dob, input.sex, input.phone, input.emergencyContact]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO doctors (user_id, specialty, phone)
+           VALUES ($1, $2, $3)`,
+          [row.id, input.specialty, input.phone]
+        );
+      }
+
+      await client.query('COMMIT');
+
+      const user = { id: Number(row.id), name: row.name, role: row.role };
+      const token = signToken(user);
+      return res.status(201).json({ token, user });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      if (err && err.code === PG_UNIQUE_VIOLATION) {
+        throw httpError(409, 'Email already registered');
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  })
+);
 
 router.post(
   '/login',
@@ -29,13 +162,8 @@ router.post(
       throw httpError(401, 'Invalid email or password');
     }
 
-    const secret = process.env.JWT_SECRET;
-    if (!secret) {
-      throw new Error('JWT_SECRET is not configured');
-    }
-
     const user = { id: Number(row.id), name: row.name, role: row.role };
-    const token = jwt.sign(user, secret, { expiresIn: TOKEN_TTL });
+    const token = signToken(user);
     res.json({ token, user });
   })
 );

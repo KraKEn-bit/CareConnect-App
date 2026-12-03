@@ -29,6 +29,37 @@ async function signIn(event) {
   }
 }
 
+async function signUp(event) {
+  event.preventDefault();
+  const button = event.submitter;
+  const errEl = byId('su-error');
+  errEl.textContent = '';
+  if (CC.MOCK) {
+    errEl.textContent = 'Sign up requires the live server (remove ?mock=1).';
+    return;
+  }
+  button.disabled = true;
+  try {
+    const payload = {
+      name: byId('su-name').value.trim(),
+      email: byId('su-email').value.trim().toLowerCase(),
+      password: byId('su-password').value,
+      role: 'patient',
+      date_of_birth: byId('su-dob').value || undefined,
+      sex: byId('su-sex').value || undefined,
+      phone: byId('su-phone').value.trim() || undefined,
+      emergency_contact: byId('su-emergency').value.trim() || undefined,
+    };
+    const created = await CC.api('POST', '/auth/signup', payload);
+    CC.saveLogin(created.token, created.user);
+    go('home.html');
+  } catch (error) {
+    errEl.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function flagLabel(flag) {
   return { green: 'In range', yellow: 'Watch', red: 'Needs attention' }[flag?.level] || 'Unclassified';
 }
@@ -234,5 +265,17 @@ async function home() {
   byId('entry').onsubmit = save;
 }
 
-if (byId('login')) byId('login').onsubmit = signIn;
-else home();
+if (byId('login')) {
+  byId('login').onsubmit = signIn;
+  byId('signup').onsubmit = signUp;
+  byId('show-signup').onclick = () => {
+    byId('login-section').hidden = true;
+    byId('signup-section').hidden = false;
+    byId('su-name').focus();
+  };
+  byId('show-login').onclick = () => {
+    byId('signup-section').hidden = true;
+    byId('login-section').hidden = false;
+    byId('email').focus();
+  };
+} else home();

@@ -25,6 +25,33 @@
       </div>
       <button type="submit" class="btn-full" id="login-btn">Log In</button>
       <p id="login-error" class="error error-msg" role="alert"></p>
+      <button type="button" class="secondary btn-full switch-btn" id="show-signup-btn">Need an account? Sign up</button>
+    </form>
+
+    <form id="signup-form" class="hidden">
+      <div class="form-group">
+        <label for="su-name">Full Name</label>
+        <input type="text" id="su-name" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="su-email">Email</label>
+        <input type="email" id="su-email" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="su-password">Password</label>
+        <input type="password" id="su-password" minlength="6" required autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="su-specialty">Specialty (optional)</label>
+        <input type="text" id="su-specialty" placeholder="e.g. Internal Medicine">
+      </div>
+      <div class="form-group">
+        <label for="su-phone">Phone (optional)</label>
+        <input type="tel" id="su-phone" autocomplete="tel">
+      </div>
+      <button type="submit" class="btn-full" id="signup-btn">Create Doctor Account</button>
+      <p id="signup-error" class="error error-msg" role="alert"></p>
+      <button type="button" class="secondary btn-full switch-btn" id="show-login-btn">Already registered? Log in</button>
     </form>
   </main>
 
