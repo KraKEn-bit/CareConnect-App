@@ -1,0 +1,119 @@
+// End-to-end API tests against a running CareConnect server + seeded PostgreSQL DB.
+// Skips cleanly when the server is not running (e.g., unit-test CI stage before DB seed).
+const test = require('node:test');
+const assert = require('node:assert');
+
+const BASE = (process.env.BASE_URL || 'http://localhost:3000') + '/api';
+
+async function api(method, path, body, token) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data };
+}
+
+test('Backend API integration flow', async (t) => {
+  let health;
+  try {
+    health = await api('GET', '/health');
+  } catch {
+    return t.skip('server not running');
+  }
+  if (!health || health.status !== 200) {
+    return t.skip('server or database not ready');
+  }
+
+  const docLogin = await api('POST', '/auth/login', {
+    email: 'doctor@demo.com',
+    password: 'demo123',
+  });
+  if (docLogin.status !== 200) {
+    return t.skip('demo seed data not loaded');
+  }
+
+  const doctorToken = docLogin.data.token;
+  assert.strictEqual(typeof doctorToken, 'string');
+  assert.strictEqual(docLogin.data.user.role, 'doctor');
+
+  const badLogin = await api('POST', '/auth/login', {
+    email: 'doctor@demo.com',
+    password: 'wrong-password',
+  });
+  assert.strictEqual(badLogin.status, 401);
+  assert.strictEqual(badLogin.data.error, 'Invalid email or password');
+
+  const me = await api('GET', '/auth/me', null, doctorToken);
+  assert.strictEqual(me.status, 200);
+  assert.strictEqual(me.data.id, docLogin.data.user.id);
+
+  const patLogin = await api('POST', '/auth/login', {
+    email: 'patient@demo.com',
+    password: 'demo123',
+  });
+  assert.strictEqual(patLogin.status, 200);
+  const patientToken = patLogin.data.token;
+
+  const measuredAt = new Date().toISOString();
+  const redReading = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 89, pulse: 102, measured_at: measuredAt, source: 'manual' },
+    patientToken
+  );
+  assert.strictEqual(redReading.status, 201);
+  assert.strictEqual(redReading.data.flag.level, 'red');
+
+  const duplicateReading = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 89, pulse: 102, measured_at: measuredAt, source: 'manual' },
+    patientToken
+  );
+  assert.strictEqual(duplicateReading.status, 200);
+  assert.strictEqual(duplicateReading.data.id, redReading.data.id);
+
+  const invalidSpo2 = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 120, pulse: 80, source: 'manual' },
+    patientToken
+  );
+  assert.strictEqual(invalidSpo2.status, 400);
+
+  const doctorPostingReading = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 96, pulse: 75, source: 'manual' },
+    doctorToken
+  );
+  assert.strictEqual(doctorPostingReading.status, 403);
+
+  const mine = await api('GET', '/readings/mine?days=30', null, patientToken);
+  assert.strictEqual(mine.status, 200);
+  assert.ok(Array.isArray(mine.data) && mine.data.length > 0);
+
+  const patientOnDoctorRoute = await api('GET', '/doctor/patients', null, patientToken);
+  assert.strictEqual(patientOnDoctorRoute.status, 403);
+
+  const patients = await api('GET', '/doctor/patients', null, doctorToken);
+  assert.strictEqual(patients.status, 200);
+  assert.ok(Array.isArray(patients.data) && patients.data.length > 0);
+
+  const detail = await api(
+    'GET',
+    `/doctor/patients/${patients.data[0].id}/readings?days=30`,
+    null,
+    doctorToken
+  );
+  assert.strictEqual(detail.status, 200);
+  assert.strictEqual(detail.data.patient.id, patients.data[0].id);
+
+  const unassigned = await api('GET', '/doctor/patients/999999/readings?days=30', null, doctorToken);
+  assert.strictEqual(unassigned.status, 403);
+});
