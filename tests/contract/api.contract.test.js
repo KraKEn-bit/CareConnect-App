@@ -1,6 +1,6 @@
 // Contract tests: check that the running server returns exactly what docs/API.md promises.
 // Owner: project lead. Run with the server running and demo data seeded:
-//   node --test tests/contract/
+//   node --test tests/contract/*.test.js
 // Endpoints that are not built yet (404) are skipped, not failed.
 const test = require('node:test');
 const assert = require('node:assert');

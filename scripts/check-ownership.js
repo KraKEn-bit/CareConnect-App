@@ -10,9 +10,11 @@ const OWNERS = {
   database: ['database/migrations/', 'database/seed/'],
   backend: [
     'server/src/routes/auth.js', 'server/src/routes/readings.js', 'server/src/routes/doctor.js',
-    'server/src/middleware/', 'server/src/rules/', 'server/test/',
+    'server/src/routes/patient.js', 'server/src/middleware/', 'server/src/rules/', 'server/src/services/',
+    'server/test/',
   ],
   'doctor-dashboard': ['web/doctor/'],
+  dashboard: ['web/doctor/'], // the branch was created with this shorter name
   'patient-app': ['web/patient/'],
 };
 const LOCKED = ['database/migrations/001_extensions.sql'];

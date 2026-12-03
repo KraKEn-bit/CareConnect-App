@@ -9,7 +9,7 @@ A remote health monitoring system. Patients take a reading at home (oximeter, BP
 | Folder / file | Owner | What it is |
 |---|---|---|
 | `database/migrations/002+`, `database/seed/` | Member 1 (Database) | Tables and demo data |
-| `server/src/routes/` (except `health.js`), `server/src/middleware/`, `server/src/rules/` | Member 2 (Backend) | API endpoints, login, flag rules |
+| `server/src/routes/` (except `health.js`), `server/src/middleware/`, `server/src/rules/`, `server/src/services/` | Member 2 (Backend) | API endpoints, login, flag and trend rules, patient insights |
 | `web/doctor/` | Member 3 (Doctor dashboard) | Doctor website |
 | `web/patient/` | Member 4 (Patient app) | Patient mobile web app, typing + photo-scan |
 | Everything else (`server/src/app.js`, `server/src/db.js`, `server/scripts/`, `web/shared/`, `docs/`, `tests/contract/`, `scripts/`, `.github/`, root files) | Project lead | Shared setup, automatic checks, reviews and merges. **Ask before changing.** |
@@ -41,6 +41,8 @@ You need **Node.js 20+** and **PostgreSQL 16** (or Docker Desktop).
 The web pages can run on **mock data**: open `http://localhost:3000/doctor/?mock=1` or `/patient/?mock=1`. Mock data lives in `web/shared/mock-data.js`.
 
 ## Tech
-Node.js + Express · PostgreSQL · plain HTML/CSS/JavaScript (no build step) · Tesseract.js for photo-scan.
+Node.js + Express · PostgreSQL · plain HTML/CSS/JavaScript (no build step) · built-in SVG charts (work offline) · Tesseract.js for photo-scan (needs internet).
+
+Demo walkthrough: [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md).
 
 Health data shown here is **synthetic test data**. Flag rules are for screening only, not diagnosis; thresholds must be confirmed by a doctor.

@@ -63,3 +63,17 @@ readings         every health reading, from any source
 | | UNIQUE (patient_id, type, measured_at) | blocks the same reading twice |
 
 Index: `CREATE INDEX ON readings (patient_id, measured_at DESC);`
+
+## Added in migration 005: reviews and advice
+`readings.reviewed_at TIMESTAMPTZ`, `readings.reviewed_by INT REFERENCES doctors(user_id)` (both set or both null).
+
+### doctor_notes
+| column | type | notes |
+|---|---|---|
+| id | BIGSERIAL PRIMARY KEY | |
+| patient_id | INT NOT NULL REFERENCES patients(user_id) | |
+| doctor_id | INT NOT NULL REFERENCES doctors(user_id) | |
+| reading_id | BIGINT REFERENCES readings(id) | optional: advice about one reading |
+| message | TEXT NOT NULL | 1–1000 characters |
+| created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
+| read_at | TIMESTAMPTZ | when the patient opened it |

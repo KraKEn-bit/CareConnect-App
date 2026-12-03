@@ -62,7 +62,7 @@ jobs:
           cat server.log; exit 1
 
       - name: API contract tests (docs/API.md)
-        run: node --test tests/contract/
+        run: node --test tests/contract/*.test.js
 
       - name: Server log
         if: always()
