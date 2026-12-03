@@ -57,6 +57,8 @@ function formatReading(row) {
     measured_at: row.measured_at,
     source: row.source,
     flag: flagSpo2(spo2),
+    reviewed_at: row.reviewed_at || null,
+    reviewed_by: row.reviewed_by_name || null,
   };
 }
 
@@ -98,12 +100,13 @@ router.get(
   asyncHandler(async (req, res) => {
     const days = parseDays(req.query.days);
     const { rows } = await db.query(
-      `SELECT id, type, spo2, pulse, measured_at, source
-       FROM readings
-       WHERE patient_id = $1
-         AND type = 'spo2'
-         AND measured_at >= now() - make_interval(days => $2)
-       ORDER BY measured_at DESC, id DESC`,
+      `SELECT r.id, r.type, r.spo2, r.pulse, r.measured_at, r.source, r.reviewed_at, d.name AS reviewed_by_name
+       FROM readings r
+       LEFT JOIN users d ON d.id = r.reviewed_by
+       WHERE r.patient_id = $1
+         AND r.type = 'spo2'
+         AND r.measured_at >= now() - make_interval(days => $2)
+       ORDER BY r.measured_at DESC, r.id DESC`,
       [req.user.id, days]
     );
     res.json(rows.map(formatReading));

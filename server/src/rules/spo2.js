@@ -21,4 +21,4 @@ function flagSpo2(spo2) {
   return { level: 'green', reason: 'SpO2 in normal range' };
 }
 
-module.exports = { flagSpo2 };
+module.exports = { flagSpo2, GREEN_MIN_SPO2, YELLOW_MIN_SPO2 };

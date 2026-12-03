@@ -48,6 +48,7 @@ function validateSignupInput(body) {
     phone: rawPhone,
     emergency_contact: rawEmergencyContact,
     specialty: rawSpecialty,
+    doctor_id: rawDoctorId,
   } = body || {};
 
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 120) {
@@ -69,7 +70,14 @@ function validateSignupInput(body) {
     throw httpError(400, 'sex must be male, female, or other');
   }
 
+  let doctorId = null;
+  if (role === 'patient' && rawDoctorId !== undefined && rawDoctorId !== null && rawDoctorId !== '') {
+    doctorId = Number(rawDoctorId);
+    if (!Number.isInteger(doctorId) || doctorId <= 0) throw httpError(400, 'doctor_id must be a doctor id');
+  }
+
   return {
+    doctorId,
     name: name.trim(),
     email: email.trim().toLowerCase(),
     password,
@@ -117,6 +125,14 @@ router.post(
            VALUES ($1, $2, $3, $4, $5)`,
           [row.id, input.dob, input.sex, input.phone, input.emergencyContact]
         );
+        if (input.doctorId) {
+          const assigned = await client.query(
+            `INSERT INTO care_assignments (doctor_id, patient_id)
+             SELECT user_id, $2 FROM doctors WHERE user_id = $1`,
+            [input.doctorId, row.id]
+          );
+          if (assigned.rowCount === 0) throw httpError(400, 'Chosen doctor does not exist');
+        }
       } else {
         await client.query(
           `INSERT INTO doctors (user_id, specialty, phone)
@@ -139,6 +155,17 @@ router.post(
     } finally {
       client.release();
     }
+  })
+);
+
+// GET /api/auth/doctors — public list so a new patient can choose their doctor at sign-up.
+router.get(
+  '/doctors',
+  asyncHandler(async (req, res) => {
+    const { rows } = await db.query(
+      `SELECT u.id, u.name, d.specialty FROM doctors d JOIN users u ON u.id = d.user_id ORDER BY u.name`
+    );
+    res.json(rows.map((r) => ({ id: Number(r.id), name: r.name, specialty: r.specialty })));
   })
 );
 
