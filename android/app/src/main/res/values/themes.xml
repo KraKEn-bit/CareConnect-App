@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CareConnectHealthSync" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#08746D</item>
+        <item name="colorPrimaryVariant">#075957</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+    </style>
+</resources>

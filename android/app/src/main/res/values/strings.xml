@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">CareConnect Health Sync</string>
+    <string name="server_url_hint">API Base URL (e.g. http://10.0.2.2:3000/api)</string>
+    <string name="default_server_url">http://10.0.2.2:3000/api</string>
+    <string name="email_hint">Patient Email</string>
+    <string name="password_hint">Password</string>
+    <string name="login_button">Sign In</string>
+    <string name="logout_button">Sign Out</string>
+    <string name="grant_permission_button">Grant Health Connect Access</string>
+    <string name="sync_now_button">Sync Readings Now</string>
+    <string name="rationale_title">CareConnect Health Connect Access</string>
+    <string name="rationale_body">CareConnect reads your Oxygen Saturation (SpO2) and Heart Rate from Health Connect only to upload your readings to your CareConnect account so your assigned doctor can review them. Data is never shared outside CareConnect.</string>
+</resources>
