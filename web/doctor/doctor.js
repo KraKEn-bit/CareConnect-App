@@ -27,7 +27,9 @@
 
   function formatSource(source) {
     if (!source) return '—';
-    return source === 'manual' ? 'typed' : source;
+    if (source === 'manual') return 'typed';
+    if (source === 'health_connect') return 'Health Connect';
+    return source;
   }
 
   function formatRelativeTime(isoString) {

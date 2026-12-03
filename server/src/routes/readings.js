@@ -9,7 +9,7 @@ const { flagSpo2 } = require('../rules/spo2');
 const router = express.Router();
 
 const ALLOWED_TYPE = 'spo2';
-const ALLOWED_SOURCES = new Set(['manual', 'photo']);
+const ALLOWED_SOURCES = new Set(['manual', 'photo', 'health_connect']);
 const SPO2_MIN = 50;
 const SPO2_MAX = 100;
 const PULSE_MIN = 20;
@@ -29,7 +29,7 @@ function validateReadingInput(body) {
     throw httpError(400, `pulse must be between ${PULSE_MIN} and ${PULSE_MAX}`);
   }
   if (!ALLOWED_SOURCES.has(source)) {
-    throw httpError(400, 'source must be manual or photo');
+    throw httpError(400, 'source must be manual, photo, or health_connect');
   }
 
   let measuredAt = null;

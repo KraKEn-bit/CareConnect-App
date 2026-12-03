@@ -91,7 +91,8 @@ function render() {
     const values = document.createElement('strong');
     values.textContent = reading.spo2 + '% SpO₂ · ' + reading.pulse + ' bpm';
     const details = document.createElement('small');
-    details.textContent = formatTime(reading.measured_at) + ' · ' + reading.source;
+    const sourceLabel = reading.source === 'health_connect' ? 'Health Connect' : reading.source;
+    details.textContent = formatTime(reading.measured_at) + ' · ' + sourceLabel;
     values.append(details);
     row.append(values, badge(reading.flag));
     list.append(row);

@@ -168,4 +168,24 @@ test('Backend API integration flow', async (t) => {
     role: 'admin',
   });
   assert.strictEqual(badRoleSignup.status, 400);
+
+  const hcMeasuredAt = new Date().toISOString();
+  const hcReading = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 94, pulse: 84, measured_at: hcMeasuredAt, source: 'health_connect' },
+    patientToken
+  );
+  assert.strictEqual(hcReading.status, 201);
+  assert.strictEqual(hcReading.data.source, 'health_connect');
+  assert.strictEqual(hcReading.data.flag.level, 'yellow');
+
+  const hcDuplicate = await api(
+    'POST',
+    '/readings',
+    { type: 'spo2', spo2: 94, pulse: 84, measured_at: hcMeasuredAt, source: 'health_connect' },
+    patientToken
+  );
+  assert.strictEqual(hcDuplicate.status, 200);
+  assert.strictEqual(hcDuplicate.data.id, hcReading.data.id);
 });
