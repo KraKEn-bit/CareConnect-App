@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CareConnect | Patient</title>
+    <link rel="stylesheet" href="/shared/style.css" />
+    <link rel="stylesheet" href="patient.css" />
+    <script defer src="/shared/mock-data.js"></script>
+    <script defer src="/shared/api.js"></script>
+    <script defer src="scan.js"></script>
+    <script defer src="patient.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong class="brand">CareConnect</strong><button class="secondary" id="logout">Sign out</button>
+      </nav>
+    </header>
+    <main>
+      <p id="mock" hidden>Demo mode · Sample readings reset on reload</p>
+      <h1 id="name">My readings</h1>
+      <p id="message" role="status">Loading readings…</p>
+      <div class="grid">
+        <section class="latest">
+          <h2>Latest reading</h2>
+          <p id="time"></p>
+          <div class="values">
+            <div>Blood oxygen<strong id="oxygen">—</strong></div>
+            <div>Pulse<strong id="rate">—</strong></div>
+          </div>
+          <span id="status"></span>
+          <div class="actions">
+            <button id="manual">Enter manually</button
+            ><button class="secondary" id="scan">Scan oximeter</button>
+          </div>
+        </section>
+        <section>
+          <h2>Oxygen trend</h2>
+          <p>SpO₂ (%) · Last 7 days</p>
+          <canvas id="chart" role="img" aria-label="Oxygen readings over seven days"></canvas>
+          <p id="emptyTrend" hidden>No readings this week.</p>
+        </section>
+      </div>
+      <section>
+        <h2>Recent readings</h2>
+        <p>Up to 10 readings from the last 30 days</p>
+        <ol id="history"></ol>
+      </section>
+    </main>
+    <dialog aria-labelledby="title">
+      <form id="entry">
+        <h2 id="title">Add a reading</h2>
+        <div id="camera" hidden>
+          <label
+            >Take or choose a photo<input type="file" accept="image/*" id="photo"
+          /></label>
+          <img id="preview" hidden alt="Oximeter display" />
+          <p id="progress" role="status"></p>
+          <button type="button" id="retry" hidden>Try another photo</button>
+          <button type="button" id="fallback" class="secondary" hidden>Enter manually</button>
+        </div>
+        <div id="fields">
+          <label
+            >Blood oxygen (%)<input
+              id="spo2"
+              type="number"
+              inputmode="numeric"
+              min="50"
+              max="100"
+              required
+          /></label>
+          <label
+            >Pulse (bpm)<input id="pulse" type="number" inputmode="numeric" min="20" max="250" required
+          /></label>
+          <label
+            >Measured at (local time)<input id="measured" type="datetime-local" step="1" required
+          /></label>
+        </div>
+        <p id="problem" role="alert"></p>
+        <div class="actions">
+          <button id="save">Save reading</button
+          ><button type="button" class="secondary" id="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
