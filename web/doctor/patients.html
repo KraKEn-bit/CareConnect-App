@@ -1,50 +1,76 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CareConnect — Patients</title>
-  <link rel="stylesheet" href="/shared/style.css">
-  <link rel="stylesheet" href="doctor.css">
-  <script src="/shared/mock-data.js"></script>
-  <script src="/shared/api.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="doctor.css">
+<title>CareConnect · Patients</title>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="brand">CareConnect</span>
-      <button id="logout-btn" class="secondary">Log out</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div id="brand-slot"></div>
+    <nav class="topnav"><a href="patients.html" data-keep-query class="active">Patients</a></nav>
+    <div class="topbar-right">
+      <div class="bell-wrap">
+        <button class="icon-btn" id="bell" aria-label="Alerts" aria-expanded="false"><span id="bell-icon"></span><span class="count bell-count" id="bell-count" hidden>0</span></button>
+        <div class="bell-panel card" id="bell-panel" hidden>
+          <div class="bell-head"><h3>New low readings</h3><span class="small muted">Not yet reviewed</span></div>
+          <div id="bell-list"></div>
+        </div>
+      </div>
+      <div class="me"><span class="avatar" id="me-avatar"></span><span class="me-name" id="me-name"></span></div>
+      <button class="icon-btn" id="logout" aria-label="Sign out" title="Sign out"></button>
     </div>
-  </header>
-
-  <main class="container">
-    <div class="list-header">
-      <h1>Patients</h1>
-      <p id="flag-summary" class="muted summary-bar">Loading summary…</p>
+  </div>
+</header>
+<div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="muted" id="today"></p>
+      <h1 id="greeting">Good day</h1>
     </div>
+    <p class="small muted live"><span class="live-dot"></span>Live · updates every 10 seconds</p>
+  </div>
 
-    <div id="loading-state" class="state-box muted">Loading patients…</div>
-    <div id="empty-state" class="state-box muted hidden">No patients assigned yet.</div>
-    <div id="error-state" class="error error-msg hidden"></div>
+  <section class="stats" id="stats">
+    <div class="stat red"><span class="stat-n num" id="stat-red">–</span><span class="stat-l">Need attention</span></div>
+    <div class="stat yellow"><span class="stat-n num" id="stat-yellow">–</span><span class="stat-l">To watch</span></div>
+    <div class="stat green"><span class="stat-n num" id="stat-green">–</span><span class="stat-l">Stable</span></div>
+    <div class="stat"><span class="stat-n num" id="stat-unreviewed">–</span><span class="stat-l">Readings to review</span></div>
+  </section>
 
-    <div class="table-wrap hidden" id="patients-table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>Patient</th>
-            <th>Age</th>
-            <th>Latest SpO₂</th>
-            <th>Pulse</th>
-            <th>Last Reading</th>
-            <th>Source</th>
-          </tr>
-        </thead>
-        <tbody id="patients-tbody"></tbody>
+  <section class="section">
+    <div class="section-head">
+      <h2>Needs your attention</h2>
+      <span class="muted small" id="inbox-note"></span>
+    </div>
+    <div id="inbox" class="inbox"><div class="empty"><span class="spinner"></span></div></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>All patients</h2>
+      <label class="search"><span id="search-icon"></span><input id="search" type="search" placeholder="Search by name" aria-label="Search patients"></label>
+    </div>
+    <div class="card table-card">
+      <table class="table" id="patients-table">
+        <thead><tr><th>Patient</th><th>Status</th><th class="r">SpO₂</th><th class="r">Pulse</th><th>Trend</th><th>Last reading</th><th class="r">To review</th></tr></thead>
+        <tbody id="patients-body"></tbody>
       </table>
+      <p id="patients-error" class="error card-pad" hidden></p>
     </div>
-  </main>
-
-  <script src="doctor.js"></script>
+  </section>
+</main>
+<script src="/shared/mock-data.js"></script>
+<script src="/shared/api.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="doctor.js"></script>
 </body>
 </html>

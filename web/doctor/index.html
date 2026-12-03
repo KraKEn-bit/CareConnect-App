@@ -1,60 +1,73 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CareConnect — Doctor Login</title>
-  <link rel="stylesheet" href="/shared/style.css">
-  <link rel="stylesheet" href="doctor.css">
-  <script src="/shared/mock-data.js"></script>
-  <script src="/shared/api.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="doctor.css">
+<title>CareConnect · Doctor sign in</title>
 </head>
-<body class="login-body">
-  <main class="login-card">
-    <h1>CareConnect</h1>
-    <p class="muted subtitle">Doctor Dashboard</p>
+<body class="auth-page">
+<main class="auth">
+  <section class="auth-hero">
+    <div id="brand-slot"></div>
+    <div class="auth-hero-copy">
+      <h1>See which patients need you today.</h1>
+      <p>Home readings from your patients arrive here, checked against simple rules, with the ones that need attention at the top.</p>
+      <ul class="auth-points">
+        <li><b>Inbox, not a spreadsheet.</b> Only patients with low or falling oxygen ask for your time.</li>
+        <li><b>Trends, not single numbers.</b> Each reading is compared with the patient's usual level.</li>
+        <li><b>Reply in one step.</b> Send advice; the patient sees it on their phone.</li>
+      </ul>
+    </div>
+    <svg class="auth-wave" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 70h150l22-40 30 80 26-60 18 20h354" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+  </section>
 
-    <form id="login-form">
-      <div class="form-group">
-        <label for="email">Email</label>
-        <input type="email" id="email" value="doctor@demo.com" required autocomplete="email">
-      </div>
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" value="demo123" required autocomplete="current-password">
-      </div>
-      <button type="submit" class="btn-full" id="login-btn">Log In</button>
-      <p id="login-error" class="error error-msg" role="alert"></p>
-      <button type="button" class="secondary btn-full switch-btn" id="show-signup-btn">Need an account? Sign up</button>
-    </form>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
 
-    <form id="signup-form" class="hidden">
-      <div class="form-group">
-        <label for="su-name">Full Name</label>
-        <input type="text" id="su-name" required autocomplete="name">
-      </div>
-      <div class="form-group">
-        <label for="su-email">Email</label>
-        <input type="email" id="su-email" required autocomplete="email">
-      </div>
-      <div class="form-group">
-        <label for="su-password">Password</label>
-        <input type="password" id="su-password" minlength="6" required autocomplete="new-password">
-      </div>
-      <div class="form-group">
-        <label for="su-specialty">Specialty (optional)</label>
-        <input type="text" id="su-specialty" placeholder="e.g. Internal Medicine">
-      </div>
-      <div class="form-group">
-        <label for="su-phone">Phone (optional)</label>
-        <input type="tel" id="su-phone" autocomplete="tel">
-      </div>
-      <button type="submit" class="btn-full" id="signup-btn">Create Doctor Account</button>
-      <p id="signup-error" class="error error-msg" role="alert"></p>
-      <button type="button" class="secondary btn-full switch-btn" id="show-login-btn">Already registered? Log in</button>
-    </form>
-  </main>
+      <form id="login-form" class="form" novalidate>
+        <div>
+          <h2>Doctor sign in</h2>
+          <p class="muted">Use your CareConnect doctor account.</p>
+        </div>
+        <label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" required></label>
+        <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" required></label>
+        <p id="login-error" class="error" role="alert"></p>
+        <button class="btn block" type="submit">Sign in</button>
+        <p class="small muted demo-hint">Demo: doctor@demo.com · demo123</p>
+        <button type="button" class="link-btn" id="to-signup">New doctor? Create an account</button>
+      </form>
 
-  <script src="doctor.js"></script>
+      <form id="signup-form" class="form" novalidate hidden>
+        <div>
+          <h2>Create doctor account</h2>
+          <p class="muted">Patients can choose you when they sign up.</p>
+        </div>
+        <label class="field"><span>Full name</span><input id="su-name" autocomplete="name" placeholder="Dr. Ayesha Rahman" required></label>
+        <label class="field"><span>Email</span><input id="su-email" type="email" autocomplete="email" required></label>
+        <label class="field"><span>Password</span><input id="su-password" type="password" minlength="6" autocomplete="new-password" required></label>
+        <div class="row-2">
+          <label class="field"><span>Specialty</span><input id="su-specialty" placeholder="Internal Medicine"></label>
+          <label class="field"><span>Phone</span><input id="su-phone" type="tel" autocomplete="tel"></label>
+        </div>
+        <p id="signup-error" class="error" role="alert"></p>
+        <button class="btn block" type="submit">Create account</button>
+        <button type="button" class="link-btn" id="to-login">Already registered? Sign in</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="/shared/mock-data.js"></script>
+<script src="/shared/api.js"></script>
+<script src="/shared/ui.js"></script>
+<script src="doctor.js"></script>
 </body>
 </html>
