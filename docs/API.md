@@ -28,7 +28,7 @@ Request:
 - `type`: only `"spo2"` for this milestone
 - `spo2`: integer 50–100, `pulse`: integer 20–250
 - `measured_at`: optional, defaults to now
-- `source`: `"manual"` or `"photo"`
+- `source`: `"manual"`, `"photo"`, or `"health_connect"`
 
 Response `201`:
 ```json

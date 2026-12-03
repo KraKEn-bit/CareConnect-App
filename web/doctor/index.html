@@ -1,16 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CareConnect Doctor</title>
-<link rel="stylesheet" href="/shared/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareConnect — Doctor Login</title>
+  <link rel="stylesheet" href="/shared/style.css">
+  <link rel="stylesheet" href="doctor.css">
+  <script src="/shared/mock-data.js"></script>
+  <script src="/shared/api.js"></script>
 </head>
-<body>
-<!-- Placeholder from setup. The doctor owner replaces this file (see tasks/). -->
-<main style="padding:24px">
-  <h1>CareConnect Doctor</h1>
-  <p class="muted">Coming soon.</p>
-</main>
+<body class="login-body">
+  <main class="login-card">
+    <h1>CareConnect</h1>
+    <p class="muted subtitle">Doctor Dashboard</p>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" value="doctor@demo.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" value="demo123" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-full" id="login-btn">Log In</button>
+      <p id="login-error" class="error error-msg" role="alert"></p>
+      <button type="button" class="secondary btn-full switch-btn" id="show-signup-btn">Need an account? Sign up</button>
+    </form>
+
+    <form id="signup-form" class="hidden">
+      <div class="form-group">
+        <label for="su-name">Full Name</label>
+        <input type="text" id="su-name" required autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="su-email">Email</label>
+        <input type="email" id="su-email" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="su-password">Password</label>
+        <input type="password" id="su-password" minlength="6" required autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="su-specialty">Specialty (optional)</label>
+        <input type="text" id="su-specialty" placeholder="e.g. Internal Medicine">
+      </div>
+      <div class="form-group">
+        <label for="su-phone">Phone (optional)</label>
+        <input type="tel" id="su-phone" autocomplete="tel">
+      </div>
+      <button type="submit" class="btn-full" id="signup-btn">Create Doctor Account</button>
+      <p id="signup-error" class="error error-msg" role="alert"></p>
+      <button type="button" class="secondary btn-full switch-btn" id="show-login-btn">Already registered? Log in</button>
+    </form>
+  </main>
+
+  <script src="doctor.js"></script>
 </body>
 </html>

@@ -1,16 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CareConnect Patient</title>
-<link rel="stylesheet" href="/shared/style.css">
-</head>
-<body>
-<!-- Placeholder from setup. The patient owner replaces this file (see tasks/). -->
-<main style="padding:24px">
-  <h1>CareConnect Patient</h1>
-  <p class="muted">Coming soon.</p>
-</main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CareConnect | Patient</title>
+    <link rel="stylesheet" href="/shared/style.css" />
+    <link rel="stylesheet" href="patient.css" />
+    <script defer src="/shared/mock-data.js"></script>
+    <script defer src="/shared/api.js"></script>
+    <script defer src="scan.js"></script>
+    <script defer src="patient.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav><strong class="brand">CareConnect</strong></nav>
+    </header>
+    <main class="login">
+      <p id="mock" hidden>Demo mode · Sample readings reset on reload</p>
+      <section id="login-section">
+        <h1>Patient sign in</h1>
+        <p>Track your oxygen levels and pulse.</p>
+        <form id="login">
+          <label>Email<input id="email" type="email" autocomplete="username" required /></label>
+          <label
+            >Password<input id="password" type="password" autocomplete="current-password" required
+          /></label>
+          <p id="error" role="alert"></p>
+          <button>Sign in</button>
+        </form>
+        <button id="show-signup" type="button" class="secondary switch-auth">New patient? Create account</button>
+      </section>
+      <section id="signup-section" hidden>
+        <h1>Create patient account</h1>
+        <p>Register to record your readings.</p>
+        <form id="signup">
+          <label>Full name<input id="su-name" type="text" autocomplete="name" required /></label>
+          <label>Email<input id="su-email" type="email" autocomplete="email" required /></label>
+          <label
+            >Password<input id="su-password" type="password" minlength="6" autocomplete="new-password" required
+          /></label>
+          <label>Date of birth (optional)<input id="su-dob" type="date" /></label>
+          <label
+            >Sex (optional)
+            <select id="su-sex">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>Phone (optional)<input id="su-phone" type="tel" autocomplete="tel" /></label>
+          <label>Emergency contact (optional)<input id="su-emergency" type="text" /></label>
+          <p id="su-error" role="alert"></p>
+          <button>Create account</button>
+        </form>
+        <button id="show-login" type="button" class="secondary switch-auth">Already have an account? Sign in</button>
+      </section>
+    </main>
+  </body>
 </html>
