@@ -10,16 +10,31 @@
 // Add ?mock=1 to the page URL to use fake data (no server needed).
 (function () {
   const MOCK = new URLSearchParams(location.search).has('mock');
-  const KEY = 'careconnect.login';
+  // Keep the clinician and patient sessions independent in separate tabs.
+  const KEY = location.pathname.startsWith('/doctor/')
+    ? 'careconnect.doctor.login'
+    : 'careconnect.login';
 
   function getLogin() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; }
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || null;
+    } catch {
+      return null;
+    }
   }
   function saveLogin(token, user) {
-    try { localStorage.setItem(KEY, JSON.stringify({ token, user })); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ token, user }));
+    } catch {
+      /* ignore */
+    }
   }
   function logout() {
-    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
   }
 
   async function api(method, path, body) {
@@ -27,6 +42,11 @@
     const login = getLogin();
     const res = await fetch('/api' + path, {
       method,
+      signal:
+        typeof AbortSignal.timeout === 'function' &&
+        (method === 'GET' || path === '/emergencies/sos')
+          ? AbortSignal.timeout(10000)
+          : undefined,
       headers: {
         'Content-Type': 'application/json',
         ...(login ? { Authorization: 'Bearer ' + login.token } : {}),

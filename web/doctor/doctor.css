@@ -1,227 +1,177 @@
-/* Uses CSS variables & base rules from /shared/style.css */
-
-.hidden {
-  display: none !important;
-}
-
-/* Topbar */
-.topbar {
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  padding: 0.75rem 1rem;
-}
-
-.topbar-inner {
-  max-width: 960px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.brand {
-  font-weight: 700;
-  font-size: 1.15rem;
-  color: var(--teal);
-}
-
-.back-link {
-  color: var(--teal);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.back-link:hover {
-  text-decoration: underline;
-}
-
-/* Layout */
-.container {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
-}
-
-/* Login */
-.login-body {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: #f6faf9;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 380px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 2rem 1.5rem;
-}
-
-.login-card h1 {
-  margin: 0;
-  color: var(--teal);
-  font-size: 1.5rem;
-}
-
-.subtitle {
-  margin: 0.2rem 0 1.5rem;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-group label {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 600;
-  margin-bottom: 0.35rem;
-}
-
-.btn-full {
-  width: 100%;
-  margin-top: 0.25rem;
-  font-weight: 600;
-}
-
-.switch-btn {
-  margin-top: 0.75rem;
-}
-
-/* Headers & Summaries */
 .list-header,
 .detail-header {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
 }
-
-h1 {
-  margin: 0;
-  font-size: 1.5rem;
+.list-header #updated {
+  order: 1;
 }
-
 .summary-bar {
-  margin: 0;
-  font-weight: 500;
-}
-
-.chart-summary {
-  margin: 0.35rem 0 0;
-  font-size: 1rem;
+  width: 100%;
+  font-size: 16px;
   color: var(--ink);
+  font-weight: 650;
+  order: 2;
 }
-
-/* Range Buttons */
-.range-controls {
+.back-link,
+.patient-link {
   display: inline-flex;
-  gap: 0.5rem;
+  align-items: center;
+  min-height: 50px;
 }
-
-.btn-range {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 0.9rem;
-  font-weight: 600;
+.patient-link {
+  width: 100%;
+  font-weight: 750;
 }
-
-/* Chart */
+.range-controls {
+  display: flex;
+  gap: 10px;
+}
 .chart-card {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 18px;
 }
-
-.chart-container {
-  position: relative;
-  height: 280px;
-  width: 100%;
-}
-
-/* Tables */
-.table-wrap {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.95rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 0.75rem 0.9rem;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.data-table th {
-  background: #f6faf9;
+.chart-summary {
+  margin-top: 6px;
   font-weight: 600;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
-
-.data-table tbody tr:last-child td {
-  border-bottom: none;
+#spo2-chart {
+  display: block;
+  width: 100%;
+  height: 210px;
+  margin-top: 10px;
 }
-
+.state-box,
+.table-wrap {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.state-box {
+  padding: 18px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+td,
+th {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: #e9eef3;
+  color: #334155;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
 .clickable-row {
   cursor: pointer;
 }
-
-.clickable-row:hover {
-  background: var(--mint);
+.clickable-row td {
+  padding-block: 4px;
 }
-
-/* States */
-.state-box {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 2rem 1rem;
-  text-align: center;
+.clickable-row:hover,
+.clickable-row:focus-within {
+  background: #edf5fc;
 }
-
-.error-msg {
-  font-size: 0.95rem;
-  margin-top: 0.75rem;
+tr:has(.red) {
+  background: #fff0f1;
 }
-
-/* 390px mobile adjustments */
-@media (max-width: 480px) {
-  .container {
-    padding: 1rem 0.75rem 2rem;
+tr:has(.yellow) {
+  background: #fff6df;
+}
+tr:has(.red) td:first-child {
+  border-left: 4px solid var(--red);
+}
+tr:has(.yellow) td:first-child {
+  border-left: 4px solid var(--amber);
+}
+#patients-tbody td:nth-child(4),
+#readings-tbody td:nth-child(2) {
+  font-size: 19px;
+  font-weight: 750;
+}
+@media (max-width: 800px) {
+  .table-wrap {
+    border: 0;
+    background: transparent;
   }
-
-  h1 {
-    font-size: 1.25rem;
+  table,
+  tbody {
+    display: block;
   }
-
-  .chart-container {
-    height: 220px;
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
   }
-
-  .data-table th,
-  .data-table td {
-    padding: 0.6rem 0.65rem;
-    font-size: 0.875rem;
+  tbody tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+  }
+  tbody tr td,
+  tbody .clickable-row td,
+  tbody tr:has(.flag) td:first-child {
+    padding: 0;
+    border: 0;
+  }
+  tbody tr:has(.red) {
+    border-left: 5px solid var(--red);
+  }
+  tbody tr:has(.yellow) {
+    border-left: 5px solid var(--amber);
+  }
+  #patients-tbody td:nth-child(2) {
+    grid-area: 1/1;
+  }
+  #patients-tbody td:first-child {
+    grid-area: 1/2;
+    text-align: right;
+  }
+  #patients-tbody td:nth-child(3) {
+    grid-area: 3/1;
+    font-size: 14px;
+  }
+  #patients-tbody td:nth-child(3):before {
+    content: 'Age ';
+  }
+  #patients-tbody td:nth-child(4) {
+    grid-area: 2/1;
+  }
+  #patients-tbody td:nth-child(5) {
+    grid-area: 2/2;
+  }
+  #patients-tbody td:nth-child(4):after,
+  #readings-tbody td:nth-child(2):after {
+    content: ' SpO₂';
+    font-size: 15px;
+  }
+  #patients-tbody td:nth-child(5):after,
+  #readings-tbody td:nth-child(3):after {
+    content: ' bpm';
+  }
+  #patients-tbody td:nth-child(6),
+  #patients-tbody td:nth-child(7),
+  #readings-tbody td:nth-child(n + 4) {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  #readings-tbody td:first-child {
+    grid-column: 1/-1;
   }
 }

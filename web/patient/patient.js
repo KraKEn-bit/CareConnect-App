@@ -4,7 +4,8 @@ const formatTime = (value) =>
   new Date(value).toLocaleString([], {
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
+    hour: '2-digit',
+    hour12: false,
     minute: '2-digit',
   });
 byId('mock').hidden = !CC.MOCK;
@@ -61,7 +62,9 @@ async function signUp(event) {
 }
 
 function flagLabel(flag) {
-  return { green: 'In range', yellow: 'Watch', red: 'Needs attention' }[flag?.level] || 'Unclassified';
+  return (
+    { green: 'In range', yellow: 'Caution', red: 'Needs review' }[flag?.level] || 'Unclassified'
+  );
 }
 
 function badge(flag) {
@@ -74,7 +77,10 @@ function badge(flag) {
 let readings = [];
 function render() {
   const latest = readings[0];
-  byId('time').textContent = latest ? formatTime(latest.measured_at) : 'No readings in the last 30 days';
+  document.querySelector('.latest').dataset.level = latest?.flag?.level || '';
+  byId('time').textContent = latest
+    ? formatTime(latest.measured_at)
+    : 'No readings in the last 30 days';
   byId('oxygen').textContent = latest ? latest.spo2 + '%' : '—';
   byId('rate').textContent = latest ? latest.pulse + ' ' : '—';
   byId('status').replaceChildren();
@@ -94,66 +100,15 @@ function render() {
     const sourceLabel = reading.source === 'health_connect' ? 'Health Connect' : reading.source;
     details.textContent = formatTime(reading.measured_at) + ' · ' + sourceLabel;
     values.append(details);
-    row.append(values, badge(reading.flag));
+    row.dataset.level=reading.flag?.level||'';row.append(values, badge(reading.flag));
     list.append(row);
   }
   drawChart();
 }
 
-// Position readings by measurement time, including gaps between measurements.
 function drawChart() {
-  const end = Date.now();
-  const week = 7 * 86400000;
-  const start = end - week;
-  const samples = readings
-    .filter((r) => Date.parse(r.measured_at) >= start && Date.parse(r.measured_at) <= end)
-    .reverse();
-  const canvas = byId('chart');
-  canvas.hidden = !samples.length;
-  byId('emptyTrend').hidden = !!samples.length;
-  if (!samples.length) return;
-  const width = canvas.clientWidth;
-  const scale = devicePixelRatio || 1;
-  canvas.width = width * scale;
-  canvas.height = 195 * scale;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(scale, scale);
-  ctx.font = '18px system-ui';
-  ctx.fillStyle = '#486164';
-  const low = Math.min(90, Math.floor(Math.min(...samples.map((r) => r.spo2)) / 10) * 10);
-  const y = (value) => 14 + ((100 - value) * 136) / (100 - low);
-  for (const tick of [100, (100 + low) / 2, low]) {
-    ctx.fillText(tick, 0, y(tick) + 6);
-    ctx.strokeStyle = '#d5e4e3';
-    ctx.beginPath();
-    ctx.moveTo(40, y(tick));
-    ctx.lineTo(width - 6, y(tick));
-    ctx.stroke();
-  }
-  const date = (time) => new Date(time).toLocaleDateString([], { month: 'short', day: 'numeric' });
-  ctx.fillText(date(start), 40, 186);
-  ctx.textAlign = 'right';
-  ctx.fillText(date(end), width - 5, 186);
-  const points = samples.map((r) => [
-    40 + ((Date.parse(r.measured_at) - start) / week) * (width - 47),
-    y(r.spo2),
-  ]);
-  ctx.strokeStyle = ctx.fillStyle = '#08746d';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (const point of points) ctx.lineTo(...point);
-  ctx.stroke();
-  for (const point of points) {
-    ctx.beginPath();
-    ctx.arc(...point, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  canvas.setAttribute(
-    'aria-label',
-    'Seven-day oxygen readings, oldest first, in percent: ' + samples.map((r) => r.spo2).join(', '),
-  );
+  byId('emptyTrend').hidden = plotOxygen(byId('chart'), readings, 7);
 }
-
 function localTime(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 }
@@ -168,20 +123,23 @@ function openEntry(photo) {
   openedAt = new Date();
   byId('measured').value = localTime(openedAt);
   byId('problem').textContent = '';
-  byId('progress').textContent = 'Choose a clear photo showing both numbers. Scanning requires internet access.';
+  byId('progress').textContent =
+    'Choose a clear photo showing both numbers. Scanning requires internet access.';
   showReadingFields(!photo);
   byId('save').textContent = photo ? 'Confirm and save' : 'Save reading';
   if (!dialog.open) dialog.showModal();
   byId(photo ? 'photo' : 'spo2').focus();
 }
 
+let savedTimer;
 let saving = false;
 async function save(event) {
   event.preventDefault();
   if (saving || byId('save').disabled) return;
   const selected = new Date(byId('measured').value);
   // Preserve milliseconds when the default time is unchanged.
-  const time = selected.getTime() === Math.floor(openedAt.getTime() / 1000) * 1000 ? openedAt : selected;
+  const time =
+    selected.getTime() === Math.floor(openedAt.getTime() / 1000) * 1000 ? openedAt : selected;
   const problem = byId('problem');
   if (!Number.isFinite(time.getTime()) || time > new Date()) {
     problem.textContent = 'Choose a valid measurement time up to now.';
@@ -211,14 +169,17 @@ async function save(event) {
       .sort((a, b) => Date.parse(b.measured_at) - Date.parse(a.measured_at));
     render();
     dialog.close();
+    window.dispatchEvent(new Event('reading-saved'));
     const old = time.getTime() < cutoff ? ' Outside the 30-day history.' : '';
-    byId('message').textContent =
-      (CC.MOCK ? 'Demo reading added' : 'Reading saved') +
-      ' · ' +
-      flagLabel(saved.flag) +
-      '. ' +
-      (saved.flag?.reason || '') +
-      old;
+    const historical = String(readings[0]?.id) !== String(saved.id);
+    byId('message').textContent = historical
+      ? 'Earlier reading saved · ' + formatTime(saved.measured_at) + '.' + old
+      : '';
+    byId('saved').textContent = historical ? '' : ' · Saved';
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => {
+      byId('saved').textContent = '';
+    }, 6000);
   } catch (error) {
     if (error.status === 401) return go('./');
     problem.textContent = error.message;
@@ -230,7 +191,8 @@ async function save(event) {
 
 async function home() {
   const login = CC.getLogin();
-  if (login?.user?.role !== 'patient' || (login.token === 'mock-token') !== CC.MOCK) return go('./');
+  if (login?.user?.role !== 'patient' || (login.token === 'mock-token') !== CC.MOCK)
+    return go('./');
   byId('logout').onclick = () => {
     CC.logout();
     go('./');
@@ -239,7 +201,7 @@ async function home() {
   try {
     const user = CC.MOCK ? login.user : await CC.api('GET', '/auth/me');
     if (user.role !== 'patient' || user.id !== login.user.id) return go('./');
-    byId('name').textContent = 'Hello, ' + user.name;
+    byId('name').textContent = user.name;
     readings = [...(await CC.api('GET', '/readings/mine?days=30'))];
     byId('message').textContent = '';
     render();

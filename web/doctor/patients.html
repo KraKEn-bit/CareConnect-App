@@ -1,50 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CareConnect — Patients</title>
-  <link rel="stylesheet" href="/shared/style.css">
-  <link rel="stylesheet" href="doctor.css">
-  <script src="/shared/mock-data.js"></script>
-  <script src="/shared/api.js"></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="brand">CareConnect</span>
-      <button id="logout-btn" class="secondary">Log out</button>
-    </div>
-  </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareConnect — Patients</title>
+    <link rel="stylesheet" href="/shared/style.css" />
+    <link rel="stylesheet" href="doctor.css" />
+    <script src="/shared/mock-data.js"></script>
+    <script src="/shared/api.js"></script>
+    <script defer src="/shared/field.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="inline">
+          <strong class="brand">CareConnect</strong><span class="role">Doctor</span>
+        </div>
+        <button class="secondary" id="logout-btn" data-icon="logout">Sign out</button>
+      </div>
+    </header>
+    <main class="container">
+      <div class="list-header">
+        <h1>My patients</h1>
+        <p id="updated" class="meta"></p>
+        <p id="flag-summary" class="muted summary-bar">Loading summary…</p>
+      </div>
 
-  <main class="container">
-    <div class="list-header">
-      <h1>Patients</h1>
-      <p id="flag-summary" class="muted summary-bar">Loading summary…</p>
-    </div>
+      <div id="loading-state" class="state-box muted">Loading patients…</div>
+      <div id="empty-state" class="state-box muted hidden">No patients assigned yet.</div>
+      <div id="error-state" class="error error-msg hidden"></div>
 
-    <div id="loading-state" class="state-box muted">Loading patients…</div>
-    <div id="empty-state" class="state-box muted hidden">No patients assigned yet.</div>
-    <div id="error-state" class="error error-msg hidden"></div>
+      <div class="table-wrap hidden" id="patients-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Patient</th>
+              <th>Age</th>
+              <th>Latest SpO₂</th>
+              <th>Pulse (bpm)</th>
+              <th>Last Reading</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="patients-tbody"></tbody>
+        </table>
+      </div>
+    </main>
 
-    <div class="table-wrap hidden" id="patients-table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>Patient</th>
-            <th>Age</th>
-            <th>Latest SpO₂</th>
-            <th>Pulse</th>
-            <th>Last Reading</th>
-            <th>Source</th>
-          </tr>
-        </thead>
-        <tbody id="patients-tbody"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <script src="doctor.js"></script>
-</body>
+    <script src="doctor.js"></script>
+  </body>
 </html>
