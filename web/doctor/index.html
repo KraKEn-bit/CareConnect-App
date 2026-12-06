@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef3fc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23075e5e%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="/shared/components.css">
 <link rel="stylesheet" href="doctor.css">
 <title>CareConnect · Doctor sign in</title>
 </head>
@@ -25,7 +27,7 @@
       </ul>
     </div>
     <svg class="auth-wave" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 70h150l22-40 30 80 26-60 18 20h354" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M0 70h150l22-40 30 80 26-60 18 20h354" fill="none" stroke-width="3" stroke-linejoin="round"/>
     </svg>
   </section>
 
@@ -41,7 +43,7 @@
         <label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" required></label>
         <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" required></label>
         <p id="login-error" class="error" role="alert"></p>
-        <button class="btn block" type="submit">Sign in</button>
+        <button class="btn-run block lg" type="submit">Sign in</button>
         <p class="small muted demo-hint">Demo: doctor@demo.com · demo123</p>
         <button type="button" class="link-btn" id="to-signup">New doctor? Create an account</button>
       </form>
@@ -59,7 +61,7 @@
           <label class="field"><span>Phone</span><input id="su-phone" type="tel" autocomplete="tel"></label>
         </div>
         <p id="signup-error" class="error" role="alert"></p>
-        <button class="btn block" type="submit">Create account</button>
+        <button class="btn-run block lg" type="submit">Create account</button>
         <button type="button" class="link-btn" id="to-login">Already registered? Sign in</button>
       </form>
     </div>

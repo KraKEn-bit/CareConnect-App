@@ -100,7 +100,7 @@ Advice sent to this patient, newest first.
 ### `POST /api/doctor/patients/:id/notes`
 Request `{ "message": "Rest and measure again in 1 hour", "reading_id": 42 }` (`reading_id` optional) → `201` note. Also marks the patient's readings as reviewed.
 ### `GET /api/doctor/alerts`
-Unreviewed readings below 95% from your patients, newest first (max 50):
+Unreviewed readings below 95% from your patients, sorted by urgency (red / lowest SpO₂ first), then newest (max 50):
 `[ { "id", "patient": { "id", "name" }, "spo2", "pulse", "measured_at", "received_at", "source", "flag" } ]`
 
 ## Flag levels

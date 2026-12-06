@@ -1,6 +1,9 @@
 // CareConnect patient app: sign in / sign up, home, add reading (photo scan or typing), doctor's advice.
 (function () {
-  const { esc, icon, chip, initials, timeAgo, timeOnly, dayLabel, dateTime, toast, brand, SOURCE_TEXT } = window.UI;
+  const {
+    esc, icon, chip, alert, pagination, bindPagination,
+    initials, timeAgo, timeOnly, dayLabel, dateTime, toast, brand, SOURCE_TEXT,
+  } = window.UI;
   const $ = (id) => document.getElementById(id);
   const query = location.search;
   const go = (page) => location.replace(page + query);
@@ -95,7 +98,8 @@
   let readings = [];
   let notes = [];
   let chart = null;
-  let showAll = false;
+  const HISTORY_PAGE = 12;
+  let historyPage = 1;
   const firstName = login.user.name.split(' ')[0];
   const hour = new Date().getHours();
   $('hello').textContent = `${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, ${firstName}`;
@@ -122,16 +126,26 @@
     }
     const level = r.flag.level;
     $('status').className = `status card ${level}`;
+    const levelText = { red: 'Low', yellow: 'Slightly low', green: 'Normal' }[level];
+    const spo2Class = level;
     const seen = r.reviewed_at
-      ? `<span class="seen-by">${icon('check')}Seen by ${esc(r.reviewed_by || doctorName())}</span>`
-      : level === 'green' ? '' : `<span class="seen-by waiting">Waiting for ${esc(doctorName())} to review</span>`;
+      ? `<p class="seen-by muted small">${icon('check')}Reviewed by ${esc(r.reviewed_by || doctorName())}</p>`
+      : level === 'green' ? '' : `<p class="seen-by muted small">Awaiting review by ${esc(doctorName())}</p>`;
+    const warnLine = level !== 'green'
+      ? `<p class="status-line-warn ${esc(level)}">${esc(messageFor(level))}</p>`
+      : `<p class="metric-note">${esc(messageFor(level))}</p>`;
     $('status').innerHTML = `
-      <div class="status-top"><span class="small muted">Latest reading · ${esc(timeAgo(r.measured_at))}</span>${chip(level, { red: 'Low', yellow: 'Slightly low', green: 'Normal' }[level])}</div>
-      <div class="status-vals">
-        <div><span class="vlabel">Oxygen</span><span class="big num">${esc(r.spo2)}<small>%</small></span></div>
-        <div><span class="vlabel">Pulse</span><span class="pulse-v num">${esc(r.pulse)}<small>bpm</small></span></div>
+      <div class="status-top"><span class="small muted">Latest · ${esc(timeAgo(r.measured_at))}</span>${chip(level, levelText)}</div>
+      <div class="status-body status-body-clinical">
+        <div class="metric-primary">
+          <span class="spo2-num ${spo2Class} num">${esc(r.spo2)}</span><span class="spo2-unit">% SpO₂</span>
+        </div>
+        <div class="status-side">
+          <div><span class="vlabel">Pulse</span><span class="pulse-v num">${esc(r.pulse)}<small>bpm</small></span></div>
+          <div><span class="vlabel">Source</span><b>${esc(SOURCE_TEXT[r.source] || r.source)}</b></div>
+        </div>
       </div>
-      <p class="status-msg">${esc(messageFor(level))}</p>
+      ${warnLine}
       ${seen}`;
   }
 
@@ -141,10 +155,35 @@
       : summary ? 'No doctor assigned yet. Ask your clinic to add you.' : '';
   }
 
+  const dayKey = (v) => { const d = new Date(v); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  let dayFilter = null; // a dayKey, or null for "all readings"
+
+  // Seven tappable days; the dot shows how that day's lowest reading was rated.
+  function renderWeek() {
+    const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 86400e3));
+    $('week').innerHTML = days.map((d) => {
+      const key = dayKey(d);
+      const rs = readings.filter((r) => dayKey(r.measured_at) === key);
+      const low = rs.reduce((m, r) => (!m || r.spo2 < m.spo2 ? r : m), null);
+      const cls = [low ? low.flag.level : '', key === dayKey(new Date()) ? 'today' : '', key === dayFilter ? 'selected' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="cal-day ${cls}" data-day="${esc(key)}" ${rs.length ? '' : 'disabled'} aria-pressed="${key === dayFilter}"
+        title="${rs.length ? `${rs.length} reading${rs.length > 1 ? 's' : ''}, lowest ${low.spo2}%` : 'No readings'}">
+        <span class="cal-wd">${esc(d.toLocaleDateString([], { weekday: 'short' }))}</span><span class="cal-d">${d.getDate()}</span><span class="cal-dot"></span></button>`;
+    }).join('');
+  }
+  $('week').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]');
+    if (!b || b.disabled) return;
+    dayFilter = dayFilter === b.dataset.day ? null : b.dataset.day;
+    renderWeek();
+    renderHistory();
+  });
+
   function renderTrend() {
     const week = readings.filter((r) => Date.now() - new Date(r.measured_at).getTime() < 7 * 86400e3);
     if (chart) chart.destroy();
-    chart = UI.spo2Chart($('chart'), week, { compact: true });
+    chart = UI.spo2Chart($('chart'), week, { compact: window.matchMedia('(max-width: 899px)').matches });
+    renderWeek();
     const t = summary && summary.attention && summary.attention.trend;
     $('trend-text').textContent = !t || t.direction === 'unknown' ? '' :
       t.direction === 'falling' ? 'Going down lately' : t.direction === 'rising' ? 'Getting better' : 'Steady';
@@ -154,21 +193,45 @@
     if (!readings.length) { $('history').innerHTML = '<p class="muted small">Your readings will appear here.</p>'; return; }
     let lastDay = '';
     const SHORT = { manual: 'Typed', photo: 'Photo', voice: 'Voice', bluetooth: 'Bluetooth', health_connect: 'Watch' };
-    const list = showAll ? readings : readings.slice(0, 10);
-    $('history').innerHTML = list.map((r) => {
+    const pool = dayFilter ? readings.filter((r) => dayKey(r.measured_at) === dayFilter) : readings;
+    $('history-note').textContent = dayFilter ? '' : 'last 30 days';
+    const flatRows = [];
+    pool.forEach((r) => {
       const day = dayLabel(r.measured_at);
-      const head = day !== lastDay ? `<div class="day">${esc(day)}</div>` : '';
-      lastDay = day;
-      return `${head}<div class="h-row">
+      if (day !== lastDay) { flatRows.push({ type: 'day', day }); lastDay = day; }
+      flatRows.push({ type: 'row', r });
+    });
+    const totalPages = dayFilter ? 1 : Math.max(1, Math.ceil(flatRows.length / HISTORY_PAGE));
+    if (historyPage > totalPages) historyPage = totalPages;
+    const slice = dayFilter ? flatRows : flatRows.slice((historyPage - 1) * HISTORY_PAGE, historyPage * HISTORY_PAGE);
+    const filterHtml = dayFilter
+      ? `<div class="filter-note"><span>Showing ${esc(pool[0] ? dayLabel(pool[0].measured_at) : 'this day')} only</span><button type="button" id="clear-day">Show all</button></div>`
+      : '';
+    const pagerHtml = !dayFilter && flatRows.length > HISTORY_PAGE
+      ? `<div id="history-pager">${pagination({
+        page: historyPage, totalPages, totalItems: flatRows.length, pageSize: HISTORY_PAGE, id: 'history',
+      })}</div>`
+      : '';
+    $('history').innerHTML = filterHtml + slice.map((item) => {
+      if (item.type === 'day') return `<div class="day">${esc(item.day)}</div>`;
+      const r = item.r;
+      return `<div class="h-row">
         <span class="h-time">${esc(timeOnly(r.measured_at))}</span>
         <span class="h-val ${esc(r.flag.level)}">${esc(r.spo2)}%</span>
         <span class="h-meta">pulse ${esc(r.pulse)} · ${esc(SHORT[r.source] || r.source)}</span>
         <span class="h-end">${r.reviewed_at ? `<span class="tick" title="Seen by ${esc(r.reviewed_by || 'doctor')}">${icon('check')}</span>` : ''}<span class="dot ${esc(r.flag.level)}"></span></span>
       </div>`;
-    }).join('') + (readings.length > 10
-      ? `<button class="btn ghost block" id="more" style="margin-top:12px">${showAll ? 'Show fewer' : `Show all ${readings.length} readings`}</button>` : '');
-    if ($('more')) $('more').onclick = () => { showAll = !showAll; renderHistory(); };
+    }).join('') + pagerHtml;
+    if (dayFilter && $('clear-day')) {
+      $('clear-day').onclick = () => { dayFilter = null; historyPage = 1; renderWeek(); renderHistory(); };
+    }
   }
+
+  bindPagination(document, {
+    getPage: () => historyPage,
+    setPage: (p) => { historyPage = p; renderHistory(); },
+    getTotalPages: () => Math.max(1, Math.ceil((dayFilter ? 0 : readings.length) / HISTORY_PAGE)),
+  });
 
   let markReadTimer = null;
   function renderAdvice() {
@@ -176,12 +239,13 @@
     const [latest, ...older] = notes;
     const unread = !latest.read_at;
     $('advice').hidden = false;
-    $('advice').classList.toggle('unread', unread);
+    $('advice').className = `receive-card advice-card${unread ? ' is-new' : ''}`;
     $('advice').innerHTML = `
-      <div class="advice-head"><span class="avatar">${esc(initials(latest.doctor))}</span>
-        <div><b>Message from ${esc(latest.doctor)}</b><div class="small muted">${esc(timeAgo(latest.created_at))}</div></div>
-        ${unread ? '<span class="new-badge">New</span>' : ''}</div>
-      <p class="advice-msg">${esc(latest.message)}</p>
+      <div class="receive-head"><span class="receive-pulse" aria-hidden="true"></span>
+        <span class="avatar">${esc(initials(latest.doctor))}</span>
+        <div style="flex:1"><b>Message from ${esc(latest.doctor)}</b><div class="small muted">${esc(timeAgo(latest.created_at))}</div></div>
+        ${unread ? '<span class="badge badge-success">New</span>' : ''}</div>
+      <p class="advice-msg" style="margin:0">${esc(latest.message)}</p>
       ${older.length ? `<details class="older"><summary>Earlier messages (${older.length})</summary>
         ${older.map((n) => `<p>${esc(n.message)}<br><span class="small muted">${esc(n.doctor)} · ${esc(dateTime(n.created_at))}</span></p>`).join('')}</details>` : ''}`;
     if (notes.some((n) => !n.read_at) && !CC.MOCK && !markReadTimer) {
@@ -284,24 +348,115 @@
     return tesseractLoad;
   }
 
-  function toCanvas(img, invert) {
-    const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+  function toCanvas(img, invert, rotationDeg = 0) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const scale = Math.max(1, Math.min(2.5, 1800 / Math.max(w, h)));
+    const rw = w * scale;
+    const rh = h * scale;
+    const rot = ((rotationDeg % 360) + 360) % 360;
+    const swap = rot === 90 || rot === 270;
     const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * scale);
-    c.height = Math.round(img.naturalHeight * scale);
+    c.width = Math.round(swap ? rh : rw);
+    c.height = Math.round(swap ? rw : rh);
     const ctx = c.getContext('2d');
-    ctx.filter = `grayscale(1) contrast(180%)${invert ? ' invert(1)' : ''}`;
-    ctx.drawImage(img, 0, 0, c.width, c.height);
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.filter = `grayscale(1) contrast(220%) brightness(1.08)${invert ? ' invert(1)' : ''}`;
+    ctx.drawImage(img, -rw / 2, -rh / 2, rw, rh);
     return c;
   }
 
-  // Pick SpO2 (70–100) and pulse (30–200) from the numbers OCR found, in reading order.
+  function numsFromText(text) {
+    const nums = [];
+    for (const m of String(text || '').matchAll(/\d{1,3}/g)) {
+      const n = Number(m[0]);
+      if (Number.isFinite(n) && n <= 250) nums.push(n);
+    }
+    return nums;
+  }
+
+  // One OCR pass found both values in reading order.
   function pickValues(text) {
-    const nums = (text.match(/\d{2,3}/g) || []).map(Number);
-    const si = nums.findIndex((n) => n >= 70 && n <= 100);
-    if (si < 0) return null;
-    const pulse = nums.find((n, i) => i !== si && n >= 30 && n <= 200);
-    return pulse === undefined ? null : { spo2: nums[si], pulse };
+    const nums = numsFromText(text);
+    if (!nums.length) return null;
+    const spo2Idx = nums.findIndex((n) => n >= 70 && n <= 100);
+    if (spo2Idx < 0) return null;
+    const spo2 = nums[spo2Idx];
+    const pulseCandidates = nums
+      .map((n, i) => ({ n, i }))
+      .filter(({ n, i }) => i !== spo2Idx && n >= 30 && n <= 200);
+    const strong = pulseCandidates.filter(({ n }) => n >= 45 && n <= 160);
+    const pick = strong[0] || pulseCandidates.find(({ n }) => n >= 30);
+    if (!pick) return null;
+    return { spo2, pulse: pick.n };
+  }
+
+  // LED digits rarely OCR cleanly; combine many passes (SpO₂ usually the higher 85–100, pulse 45–130).
+  function votePick(allNums) {
+    if (!allNums.length) return null;
+    const freq = new Map();
+    for (const n of allNums) freq.set(n, (freq.get(n) || 0) + 1);
+    const keys = [...freq.keys()];
+    const spo2Band = keys.filter((n) => n >= 85 && n <= 100);
+    if (!spo2Band.length) return null;
+    const spo2 = Math.max(...spo2Band);
+    const pulse = keys
+      .filter((n) => n >= 45 && n <= 130 && n !== spo2)
+      .sort((a, b) => freq.get(b) - freq.get(a) || Math.abs(70 - a) - Math.abs(70 - b))[0];
+    if (pulse === undefined) return null;
+    return { spo2, pulse };
+  }
+
+  function ledBinaryCanvas(sourceCanvas, thresh = 140) {
+    const w = sourceCanvas.width;
+    const h = sourceCanvas.height;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(sourceCanvas, 0, 0);
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const t = thresh * 0.72;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const led = b > t && b > r + 12 && b > g - 12;
+      const v = led ? 255 : 0;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+    }
+    ctx.putImageData(id, 0, 0);
+    return c;
+  }
+
+  async function recognizeOximeter(worker, img) {
+    const collected = [];
+    const rotations = [90, 0, 180, 270];
+    const thresholds = [100, 140, 180, 210];
+    for (const rot of rotations) {
+      for (const invert of [false, true]) {
+        const base = toCanvas(img, invert, rot);
+        const variants = [base];
+        for (const t of thresholds) variants.push(ledBinaryCanvas(base, t));
+        for (const canvas of variants) {
+          for (const psm of ['6', '11']) {
+            await worker.setParameters({
+              tessedit_char_whitelist: '0123456789',
+              tessedit_pageseg_mode: psm,
+            });
+            const { data } = await worker.recognize(canvas);
+            const direct = pickValues(data.text);
+            if (direct) return direct;
+            collected.push(...numsFromText(data.text));
+          }
+        }
+      }
+    }
+    return votePick(collected);
   }
 
   $('photo').addEventListener('change', async () => {
@@ -312,7 +467,7 @@
     const loaded = new Promise((res, rej) => { $('preview').onload = res; $('preview').onerror = () => rej(new Error('Could not open that photo.')); });
     $('preview').src = url;
     $('bar').style.width = '5%';
-    $('scan-status').textContent = 'Reading the numbers… this takes a few seconds.';
+    $('scan-status').textContent = 'Reading the numbers… LED screens take up to 20 seconds.';
     showStep('scan');
     let found = null;
     let worker;
@@ -324,13 +479,8 @@
       worker = await Tesseract.createWorker('eng', 1, {
         logger: (m) => { if (m.status === 'recognizing text' && id === scanId) $('bar').style.width = `${20 + m.progress * 75}%`; },
       });
-      await worker.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '11' });
-      for (const invert of [false, true]) {
-        const { data } = await worker.recognize(toCanvas($('preview'), invert));
-        if (id !== scanId) return;
-        found = pickValues(data.text);
-        if (found) break;
-      }
+      if (id !== scanId) return;
+      found = await recognizeOximeter(worker, $('preview'));
     } catch (err) {
       if (id !== scanId) return;
       $('values-hint').textContent = err.message + ' You can type the numbers instead.';
@@ -349,7 +499,7 @@
       $('spo2').value = '';
       $('pulse').value = '';
       if (!$('values-hint').textContent.includes('internet')) {
-        $('values-hint').textContent = "We couldn't read both numbers. Type them in, or take a closer photo without glare.";
+        $('values-hint').textContent = "We couldn't read both numbers from the photo (LED screens are tricky). Type SpO₂ and pulse, or try a straighter, closer shot with less glare.";
       }
       $('values-hint').className = 'small error';
     }
@@ -377,7 +527,7 @@
         <span class="big num lvl-${esc(level)}">${esc(saved.spo2)}<small>%</small></span>
         ${chip(level, { red: 'Low', yellow: 'Slightly low', green: 'Normal' }[level])}
         <p>${esc(messageFor(level))}</p>
-        <button class="btn block lg" id="done-btn">Done</button>`;
+        <button class="btn-run block lg" type="button" id="done-btn">Done</button>`;
       showStep('done');
       $('done-btn').onclick = () => sheet.close();
       await loadAll();

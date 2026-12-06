@@ -31,11 +31,11 @@ You need **Node.js 20+** and **PostgreSQL 16** (or Docker Desktop).
    npm run migrate
    npm run seed
    ```
-4. Start: `npm run dev`
-5. Open:
-   - Health check: http://localhost:3000/api/health
-   - Doctor dashboard: http://localhost:3000/doctor/
-   - Patient app: http://localhost:3000/patient/ (on a phone on the same Wi-Fi: `http://<your-laptop-IP>:3000/patient/`)
+4. Start: `npm run dev` — the terminal prints a **phone URL** when Wi‑Fi is connected.
+5. **Laptop + phone demo**
+   - **Doctor (laptop):** http://localhost:3000/doctor/ → `doctor@demo.com` / `demo123`
+   - **Patient (phone):** same Wi‑Fi → open the `http://192.168.x.x:3000/patient/` URL from the terminal (or http://localhost:3000/demo.html) → `patient@demo.com` / `demo123`
+   - If the phone cannot connect: run `scripts/allow-careconnect-firewall.ps1` once **as Administrator**, or `cd server && npm run phone-url`
 
 ### Working before the backend is ready
 The web pages can run on **mock data**: open `http://localhost:3000/doctor/?mock=1` or `/patient/?mock=1`. Mock data lives in `web/shared/mock-data.js`.

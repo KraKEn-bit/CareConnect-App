@@ -3,86 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eef4f4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23075e5e%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="/shared/components.css">
 <link rel="stylesheet" href="doctor.css">
 <title>CareConnect · Patient</title>
 </head>
-<body>
-<header class="topbar">
-  <div class="topbar-inner">
+<body class="clinical">
+<aside class="sidebar" id="sidebar" data-collapsed="false">
+  <div class="sidebar-head">
+    <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-expanded="true" aria-label="Collapse sidebar"></button>
     <div id="brand-slot"></div>
-    <nav class="topnav"><a href="patients.html" data-keep-query class="active">Patients</a></nav>
-    <div class="topbar-right">
-      <div class="bell-wrap">
-        <button class="icon-btn" id="bell" aria-label="Alerts" aria-expanded="false"><span id="bell-icon"></span><span class="count bell-count" id="bell-count" hidden>0</span></button>
+  </div>
+  <nav class="sidebar-nav" aria-label="Main">
+    <a href="patients.html" data-keep-query class="sidebar-item active">
+      <span class="sidebar-icon" data-icon="users"></span>
+      <span class="sidebar-label">Patients</span>
+    </a>
+  </nav>
+  <div class="sidebar-foot">
+    <button type="button" class="sidebar-item" id="logout"><span class="sidebar-icon" data-icon="logout"></span><span class="sidebar-label">Sign out</span></button>
+  </div>
+</aside>
+
+<div class="shell-wide shell">
+  <div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
+  <header class="top app-navbar">
+    <a class="back" id="back-link" href="patients.html"><span id="back-icon"></span>All patients</a>
+    <div class="navbar-tools">
+      <div class="bell-wrap nav-tool">
+        <button type="button" class="btn-notify" id="bell" aria-label="Alerts" data-tip="Alerts" aria-expanded="false"><span id="bell-icon"></span><span class="badge-count bell-count" id="bell-count" hidden>0</span></button>
         <div class="bell-panel card" id="bell-panel" hidden>
           <div class="bell-head"><h3>New low readings</h3><span class="small muted">Not yet reviewed</span></div>
           <div id="bell-list"></div>
         </div>
       </div>
-      <div class="me"><span class="avatar" id="me-avatar"></span><span class="me-name" id="me-name"></span></div>
-      <button class="icon-btn" id="logout" aria-label="Sign out" title="Sign out"></button>
+      <div class="me nav-tool" data-tip="Your account"><span class="avatar" id="me-avatar"></span><span class="me-name" id="me-name"></span></div>
     </div>
-  </div>
-</header>
-<div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
-<main class="page">
-  <a class="back" id="back-link" href="patients.html"><span id="back-icon"></span>All patients</a>
+  </header>
 
-  <section class="card patient-banner" id="banner">
-    <div class="empty"><span class="spinner"></span></div>
-  </section>
+  <main class="page">
+    <section class="card patient-banner" id="banner">
+      <div class="empty"><span class="spinner"></span></div>
+    </section>
 
-  <div class="detail-grid">
-    <div class="detail-main">
-      <section class="card">
-        <div class="card-head">
-          <div><h2>Blood oxygen (SpO₂)</h2><p class="small muted" id="chart-caption"></p></div>
-          <div class="seg" role="group" aria-label="Range">
-            <button class="seg-btn" data-days="7">7 days</button>
-            <button class="seg-btn" data-days="30">30 days</button>
+    <div class="detail-grid">
+      <div class="detail-main">
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Blood oxygen (SpO₂)</h2><p class="small muted" id="chart-caption"></p></div>
+            <div class="seg" role="group" aria-label="Range">
+              <button class="seg-btn" data-days="7">7 days</button>
+              <button class="seg-btn" data-days="30">30 days</button>
+            </div>
           </div>
-        </div>
-        <div class="chart-box" id="chart"></div>
-        <div class="legend small muted"><span><i class="lg-band"></i>Normal 95–100%</span><span><i class="lg-line red"></i>Below 92% needs attention</span></div>
-      </section>
+          <div class="chart-box" id="chart"></div>
+          <div class="legend small muted"><span><i class="lg-band"></i>Normal 95–100%</span><span><i class="lg-line"></i>Below 92% needs attention</span></div>
+        </section>
 
-      <section class="card">
-        <div class="card-head">
-          <div><h2>Readings</h2><p class="small muted" id="readings-caption"></p></div>
-          <button class="btn sm ghost" id="review-all" hidden></button>
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>When</th><th class="r">SpO₂</th><th class="r">Pulse</th><th>Status</th><th>Source</th><th>Review</th></tr></thead>
-            <tbody id="readings-body"></tbody>
-          </table>
-        </div>
-      </section>
+        <section class="card table-card">
+          <div class="card-head" style="padding-bottom:12px">
+            <div><h2>Readings</h2><p class="small muted" id="readings-caption"></p></div>
+            <button class="btn-run sm ghost-run" id="review-all" type="button" hidden></button>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table table">
+              <thead><tr><th>When</th><th class="num">SpO₂</th><th class="num">Pulse</th><th>Status</th><th>Source</th><th>Review</th></tr></thead>
+              <tbody id="readings-body"></tbody>
+            </table>
+          </div>
+          <div id="readings-pager"></div>
+        </section>
+      </div>
+
+      <aside class="detail-side">
+        <div id="why"></div>
+
+        <section class="card card-pad advice">
+          <h2>Send advice</h2>
+          <p class="small muted">The patient sees this in their app. Sending also marks their readings as reviewed.</p>
+          <div class="templates" id="templates"></div>
+          <form id="note-form" class="form">
+            <div class="inline-action note-inline">
+              <textarea id="note-text" maxlength="1000" placeholder="Write a short message to the patient…" required rows="4"></textarea>
+            </div>
+            <p id="note-error" class="error" role="alert"></p>
+            <button class="btn-run block lg" type="submit" id="note-send"></button>
+          </form>
+          <h3 class="thread-title">Previous advice</h3>
+          <div id="notes" class="notes"></div>
+        </section>
+      </aside>
     </div>
-
-    <aside class="detail-side">
-      <section class="card card-pad why" id="why"></section>
-
-      <section class="card card-pad advice">
-        <h2>Send advice</h2>
-        <p class="small muted">The patient sees this in their app. Sending also marks their readings as reviewed.</p>
-        <div class="templates" id="templates"></div>
-        <form id="note-form" class="form">
-          <textarea id="note-text" maxlength="1000" placeholder="Write a short message to the patient…" required></textarea>
-          <p id="note-error" class="error" role="alert"></p>
-          <button class="btn block" type="submit" id="note-send"></button>
-        </form>
-        <h3 class="thread-title">Previous advice</h3>
-        <div id="notes" class="notes"></div>
-      </section>
-    </aside>
-  </div>
-</main>
+  </main>
+</div>
 <script src="/shared/mock-data.js"></script>
 <script src="/shared/api.js"></script>
 <script src="/shared/ui.js"></script>

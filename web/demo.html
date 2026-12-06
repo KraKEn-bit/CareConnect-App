@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareConnect · Demo setup</title>
+<link rel="stylesheet" href="/shared/style.css">
+<style>
+  body { max-width: 640px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 22px; margin-bottom: 8px; }
+  .card { margin-top: 16px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .url { font-family: ui-monospace, Consolas, monospace; font-size: 14px; word-break: break-all; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius-sm); margin: 8px 0; }
+  .hint { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  ul { margin: 8px 0; padding-left: 20px; font-size: 14px; color: var(--ink-2); }
+  .err { color: var(--red); }
+  a.btn { margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Phone + laptop demo</h1>
+<p class="hint">Doctor on this computer. Patient on your phone (same Wi‑Fi).</p>
+<div id="out"><p class="hint">Loading URLs…</p></div>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const d = await fetch('/api/demo/urls').then((r) => r.json());
+    const phone = d.patient_phone?.[0];
+    out.innerHTML = `
+      <div class="card">
+        <h2>1 · Laptop — doctor</h2>
+        <p class="hint">Open on this machine only.</p>
+        <div class="url">${d.doctor_laptop}</div>
+        <a class="btn" href="/doctor/">Open doctor dashboard</a>
+        <p class="hint" style="margin-top:12px"><b>doctor@demo.com</b> / <b>demo123</b></p>
+      </div>
+      <div class="card">
+        <h2>2 · Phone — patient app</h2>
+        <p class="hint">Type this in Safari or Chrome on your phone (not localhost).</p>
+        ${phone ? `<div class="url" id="phone-url">${phone}</div>` : '<p class="err">No Wi‑Fi IP found. Connect this laptop to Wi‑Fi and refresh.</p>'}
+        ${(d.patient_phone || []).slice(1).map((u) => `<div class="url">${u}</div>`).join('')}
+        <p class="hint" style="margin-top:12px"><b>patient@demo.com</b> / <b>demo123</b></p>
+      </div>
+      <div class="card">
+        <h2>If the phone cannot connect</h2>
+        <ul>
+          <li>Same Wi‑Fi as the laptop (disable mobile data to test).</li>
+          <li>Windows Firewall: run <code>scripts/allow-careconnect-firewall.ps1</code> as Administrator once.</li>
+          <li>On the phone, try <span class="url" style="display:inline;padding:2px 6px">${(d.patient_health_check || [])[0] || ''}</span> — should show <code>{"ok":true}</code>.</li>
+        </ul>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = '<p class="err">Could not load demo URLs. Is <code>npm run dev</code> running?</p>';
+  }
+})();
+</script>
+</body>
+</html>

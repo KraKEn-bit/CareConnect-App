@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c5a61">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%230c5a61%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f6f7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%23075e5e%22/%3E%3Cpath d=%22M3 12h4l2.5-6 4 12 2.5-6H21%22 fill=%22none%22 stroke=%22white%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/style.css">
+<link rel="stylesheet" href="/shared/components.css">
 <link rel="stylesheet" href="patient.css">
 <title>CareConnect · My readings</title>
 </head>
-<body>
+<body class="clinical">
 <div id="demo-banner" class="demo-banner" hidden>Demo mode with sample data</div>
 <header class="p-top">
   <div id="brand-slot"></div>
@@ -20,29 +21,34 @@
 </header>
 
 <main class="p-main">
-  <section class="p-hello">
+  <section class="p-hello page-banner flat-hello">
     <h1 id="hello">Hello</h1>
     <p class="muted" id="doctor-line"></p>
   </section>
 
-  <section class="status card" id="status"><div class="empty"><span class="spinner"></span></div></section>
+  <div class="p-col">
+    <section class="status card" id="status"><div class="empty"><span class="spinner"></span></div></section>
 
-  <div class="actions">
-    <button class="btn lg" id="open-scan"></button>
-    <button class="btn lg ghost" id="open-type"></button>
+    <div class="actions">
+      <button class="btn-run lg" type="button" id="open-scan"></button>
+      <button class="btn-run lg ghost-run" type="button" id="open-type"></button>
+    </div>
+
+    <section class="card card-pad advice-card" id="advice" hidden></section>
   </div>
 
-  <section class="card card-pad advice-card" id="advice" hidden></section>
+  <div class="p-col">
+    <section class="card card-pad">
+      <div class="p-sec-head"><h2>Last 7 days</h2><span class="small muted" id="trend-text"></span></div>
+      <div class="cal-widget week" id="week"></div>
+      <div class="mini-chart" id="chart"></div>
+    </section>
 
-  <section class="card card-pad">
-    <div class="p-sec-head"><h2>Last 7 days</h2><span class="small muted" id="trend-text"></span></div>
-    <div class="mini-chart" id="chart"></div>
-  </section>
-
-  <section class="card card-pad">
-    <div class="p-sec-head"><h2>My readings</h2><span class="small muted">last 30 days</span></div>
-    <div id="history" class="history"></div>
-  </section>
+    <section class="card card-pad">
+      <div class="p-sec-head"><h2>My readings</h2><span class="small muted" id="history-note">last 30 days</span></div>
+      <div id="history" class="history"></div>
+    </section>
+  </div>
   <p class="small muted center foot">CareConnect checks readings with simple screening rules. It does not diagnose. In an emergency, call 999.</p>
 </main>
 
@@ -65,8 +71,10 @@
       <p class="small muted" id="scan-status">Reading the numbers…</p>
     </div>
 
-    <form id="step-values" class="step form" hidden novalidate>
-      <p class="small" id="values-hint"></p>
+    <form id="step-values" class="step form prog-stack" hidden novalidate>
+      <div class="prog-step active">
+        <div class="prog-step-head"><span class="prog-step-num">1</span><span class="prog-step-title">Check numbers</span></div>
+        <p class="small" id="values-hint"></p>
       <div class="row-2">
         <div class="field"><span>Oxygen (SpO₂ %)</span>
           <div class="stepper"><button type="button" data-step="spo2:-1" aria-label="Less">−</button><input id="spo2" type="number" inputmode="numeric" min="50" max="100" required><button type="button" data-step="spo2:1" aria-label="More">+</button></div></div>
@@ -75,8 +83,12 @@
       </div>
       <details class="when"><summary class="small">Measured now · change time</summary><input id="measured-at" type="datetime-local"></details>
       <p id="values-error" class="error" role="alert"></p>
-      <button class="btn block lg" id="save" type="submit">Save reading</button>
-      <button class="btn block ghost" type="button" id="rescan" hidden>Take another photo</button>
+      </div>
+      <div class="prog-step active">
+        <div class="prog-step-head"><span class="prog-step-num">2</span><span class="prog-step-title">Confirm & save</span></div>
+      <button class="btn-run block lg" id="save" type="submit">Save reading</button>
+      <button class="btn-run block ghost-run" type="button" id="rescan" hidden>Take another photo</button>
+      </div>
     </form>
 
     <div id="step-done" class="step done" hidden></div>

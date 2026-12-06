@@ -238,7 +238,7 @@ router.post(
   })
 );
 
-// GET /api/doctor/alerts — unreviewed low readings from assigned patients, newest first.
+// GET /api/doctor/alerts — unreviewed low readings: most urgent first, then newest.
 router.get(
   '/alerts',
   asyncHandler(async (req, res) => {
@@ -248,7 +248,11 @@ router.get(
        JOIN care_assignments ca ON ca.patient_id = r.patient_id AND ca.doctor_id = $1
        JOIN users u ON u.id = r.patient_id
        WHERE r.type = 'spo2' AND r.reviewed_at IS NULL AND r.spo2 < $2
-       ORDER BY r.received_at DESC, r.id DESC
+       ORDER BY
+         (CASE WHEN r.spo2 < 92 THEN 0 WHEN r.spo2 < 95 THEN 1 ELSE 2 END),
+         r.spo2 ASC,
+         COALESCE(r.received_at, r.measured_at) DESC,
+         r.id DESC
        LIMIT $3`,
       [req.user.id, GREEN_MIN_SPO2, ALERT_LIMIT]
     );
