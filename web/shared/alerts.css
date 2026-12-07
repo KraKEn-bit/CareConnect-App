@@ -1,0 +1,177 @@
+#desk {
+  gap: 14px;
+}
+#connection {
+  margin-top: 5px;
+}
+.settings {
+  min-width: 165px;
+}
+.settings summary {
+  border: 1px solid #74869a;
+  background: white;
+  padding: 0 14px;
+  border-radius: 4px;
+}
+.settings .stack {
+  margin: 10px 0;
+}
+#totals {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#totals button {
+  color: #334155;
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  min-width: 126px;
+}
+#totals button[aria-pressed='true'] {
+  background: white;
+  border-color: var(--blue);
+  color: var(--blue);
+}
+#totals .attention {
+  color: var(--red);
+}
+#totals .attention[aria-pressed='true'] {
+  color: var(--red);
+  border-color: var(--red);
+}
+#cases {
+  display: grid;
+  gap: 12px;
+}
+.record,
+.empty,
+#invitations {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: var(--pad);
+}
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 1fr);
+  gap: 12px 22px;
+  border-left: 5px solid #64748b;
+}
+.record.pending {
+  border-left-color: var(--red);
+}
+.pending .state,
+.pending .identity .kicker {
+  color: var(--red);
+}
+.accepted {
+  border-left-color: var(--blue);
+}
+.accepted .state {
+  color: var(--blue);
+}
+.identity h2 {
+  font-size: 23px;
+  margin: 5px 0;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 27px;
+}
+.numbers small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.decision {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.controls:empty {
+  display: none;
+}
+.controls button {
+  flex: auto;
+  min-height: 52px;
+}
+.timeline {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  margin-bottom: -12px;
+}
+.timeline summary {
+  width: fit-content;
+  min-width: 110px;
+}
+.timeline p {
+  padding: 7px 0;
+  border-top: 1px solid #e0e6ed;
+}
+.contact {
+  padding: 10px 0;
+}
+.contact + .contact {
+  border-top: 1px solid var(--line);
+}
+#people {
+  padding-block: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 780px) {
+  .record {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .decision {
+    grid-column: 1/-1;
+  }
+  .settings {
+    min-width: 130px;
+  }
+  .settings summary {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 540px) {
+  #desk {
+    gap: 10px;
+  }
+  #desk > .between {
+    gap: 8px;
+  }
+  .settings {
+    width: 100%;
+  }
+  .record {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .identity h2 {
+    font-size: 21px;
+    margin: 2px 0;
+  }
+  .measurement:has(.numbers) {
+    border-block: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  #totals button {
+    flex: 1;
+    padding: 8px;
+    min-width: 0;
+  }
+}

@@ -2,8 +2,7 @@
   'use strict';
 
   const FLAG_PRIORITY = { red: 0, yellow: 1, green: 2 };
-  const FLAG_LABELS = { red: 'Red', yellow: 'Yellow', green: 'Green' };
-  let spo2ChartInstance = null;
+  const FLAG_LABELS = { red: 'Needs review', yellow: 'Caution', green: 'In range' };
 
   // --- Utilities ---
 
@@ -27,7 +26,7 @@
 
   function formatSource(source) {
     if (!source) return '—';
-    if (source === 'manual') return 'typed';
+    if (source === 'manual') return 'Manual';
     if (source === 'health_connect') return 'Health Connect';
     return source;
   }
@@ -44,7 +43,7 @@
       ['day', 86400],
       ['hour', 3600],
       ['minute', 60],
-      ['second', 1]
+      ['second', 1],
     ];
 
     for (const [unit, secondsInUnit] of units) {
@@ -63,7 +62,8 @@
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      hour12: false,
+      minute: '2-digit',
     });
   }
 
@@ -99,6 +99,7 @@
 
     if (showSignupBtn && signupForm) {
       showSignupBtn.addEventListener('click', () => {
+        document.querySelector('h1').textContent = 'Create doctor account';
         form.classList.add('hidden');
         signupForm.classList.remove('hidden');
         errorEl.textContent = '';
@@ -106,6 +107,7 @@
     }
     if (showLoginBtn && signupForm) {
       showLoginBtn.addEventListener('click', () => {
+        document.querySelector('h1').textContent = 'Doctor sign in';
         signupForm.classList.add('hidden');
         form.classList.remove('hidden');
         signupErrorEl.textContent = '';
@@ -189,10 +191,12 @@
 
       try {
         const patients = await CC.api('GET', '/doctor/patients');
+        document.getElementById('updated').textContent =
+          'Updated ' + new Date().toLocaleTimeString([], { hour12: false });
         loadingEl.classList.add('hidden');
 
         if (!Array.isArray(patients) || patients.length === 0) {
-          summaryEl.textContent = '0 need attention · 0 to watch · 0 stable';
+          summaryEl.textContent = 'No current readings';
           tableWrap.classList.add('hidden');
           emptyEl.classList.remove('hidden');
           return;
@@ -216,20 +220,22 @@
           else if (level === 'green') greenCount++;
         }
 
-        summaryEl.textContent = `${redCount} need attention · ${yellowCount} to watch · ${greenCount} stable`;
+        summaryEl.textContent = `Needs review ${redCount} · Caution ${yellowCount} · In range ${greenCount}`;
 
         tbody.innerHTML = sorted
           .map((p) => {
             const latest = p.latest;
             const spo2Text = latest?.spo2 != null ? `${latest.spo2}%` : '—';
             const pulseText = latest?.pulse != null ? latest.pulse : '—';
-            const timeText = latest?.measured_at ? formatRelativeTime(latest.measured_at) : 'No readings';
+            const timeText = latest?.measured_at
+              ? formatRelativeTime(latest.measured_at)
+              : 'No readings';
             const sourceText = latest?.source ? formatSource(latest.source) : '—';
 
             return `
               <tr class="clickable-row" data-id="${escapeHtml(p.id)}">
                 <td>${renderFlagBadge(p.flag)}</td>
-                <td><strong>${escapeHtml(p.name)}</strong></td>
+                <td><a class="patient-link" href="patient.html?id=${encodeURIComponent(p.id)}${CC.MOCK ? '&amp;mock=1' : ''}">${escapeHtml(p.name)}</a></td>
                 <td>${escapeHtml(p.age ?? '—')}</td>
                 <td>${escapeHtml(spo2Text)}</td>
                 <td>${escapeHtml(pulseText)}</td>
@@ -250,6 +256,7 @@
     }
 
     tbody.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
       const row = e.target.closest('tr[data-id]');
       if (!row) return;
       const params = new URLSearchParams(location.search);
@@ -262,121 +269,6 @@
   }
 
   // --- Commit 3 & 4: Patient Detail & Chart (patient.html) ---
-
-  function buildSummarySentence(readings) {
-    if (!readings || readings.length === 0) {
-      return 'No SpO₂ readings recorded in this period.';
-    }
-    // Readings from API are newest first
-    const sampleSize = Math.min(6, readings.length);
-    const recent = readings.slice(0, sampleSize);
-    const below95 = recent.filter((r) => Number(r.spo2) < 95).length;
-
-    if (below95 === 0) {
-      return `All ${sampleSize} most recent readings are 95% or above.`;
-    }
-    return `SpO₂ below 95% in ${below95} of the last ${sampleSize} readings.`;
-  }
-
-  function renderSpo2Chart(readings) {
-    const canvas = document.getElementById('spo2-chart');
-    if (!canvas || typeof Chart === 'undefined') return;
-
-    if (spo2ChartInstance) {
-      spo2ChartInstance.destroy();
-    }
-
-    // API returns newest first; reverse to chronological left-to-right for chart
-    const chronological = [...readings].reverse();
-    const labels = chronological.map((r) => formatTimestamp(r.measured_at));
-    const values = chronological.map((r) => Number(r.spo2));
-
-    const thresholdBandsPlugin = {
-      id: 'spo2Thresholds',
-      beforeDatasetsDraw(chart) {
-        const { ctx, chartArea, scales } = chart;
-        if (!chartArea || !scales.y) return;
-
-        const yScale = scales.y;
-        const y100 = yScale.getPixelForValue(100);
-        const y95 = yScale.getPixelForValue(95);
-        const y92 = yScale.getPixelForValue(92);
-
-        ctx.save();
-
-        // Shaded 95-100 normal band
-        ctx.fillStyle = 'rgba(27, 138, 75, 0.10)';
-        ctx.fillRect(
-          chartArea.left,
-          y100,
-          chartArea.right - chartArea.left,
-          y95 - y100
-        );
-
-        // Dashed line at 95%
-        ctx.beginPath();
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = '#1b8a4b';
-        ctx.lineWidth = 1.5;
-        ctx.moveTo(chartArea.left, y95);
-        ctx.lineTo(chartArea.right, y95);
-        ctx.stroke();
-
-        // Dashed line at 92%
-        ctx.beginPath();
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = '#c62828';
-        ctx.lineWidth = 1.5;
-        ctx.moveTo(chartArea.left, y92);
-        ctx.lineTo(chartArea.right, y92);
-        ctx.stroke();
-
-        ctx.restore();
-      }
-    };
-
-    spo2ChartInstance = new Chart(canvas, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: 'SpO₂ (%)',
-            data: values,
-            borderColor: '#0b6e6e',
-            backgroundColor: '#0b6e6e',
-            borderWidth: 2,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            tension: 0.2
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          y: {
-            min: 85,
-            max: 100,
-            ticks: {
-              stepSize: 5,
-              callback: (val) => `${val}%`
-            }
-          },
-          x: {
-            ticks: {
-              maxTicksLimit: 6
-            }
-          }
-        }
-      },
-      plugins: [thresholdBandsPlugin]
-    });
-  }
 
   function initPatientDetailPage() {
     const chartCanvas = document.getElementById('spo2-chart');
@@ -407,13 +299,26 @@
     const tbody = document.getElementById('readings-tbody');
     const rangeButtons = document.querySelectorAll('.btn-range');
 
-    let currentDays = 30;
+    let currentDays = 30,
+      series = [],
+      request = 0;
+    const panel = chartCanvas.closest('section');
+    function renderSpo2Chart(list) {
+      series = list;
+      panel.hidden = !list.length;
+      if (list.length) panel.hidden = !plotOxygen(chartCanvas, list, currentDays);
+    }
+    window.addEventListener('resize', () => renderSpo2Chart(series));
 
     async function loadReadings(days) {
+      const ticket = ++request;
       currentDays = days;
+      renderSpo2Chart([]);
+      summaryEl.textContent = '';
       rangeButtons.forEach((btn) => {
         const isActive = Number(btn.dataset.days) === days;
         btn.classList.toggle('secondary', !isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
       });
 
       loadingEl.classList.remove('hidden');
@@ -424,16 +329,24 @@
       try {
         const { patient, readings } = await CC.api(
           'GET',
-          `/doctor/patients/${encodeURIComponent(patientId)}/readings?days=${days}`
+          `/doctor/patients/${encodeURIComponent(patientId)}/readings?days=${days}`,
         );
 
+        if (ticket !== request) return;
         if (patient?.name) {
           titleEl.textContent = patient.age ? `${patient.name} (${patient.age}y)` : patient.name;
         }
 
         const list = Array.isArray(readings) ? readings : [];
         loadingEl.classList.add('hidden');
-        summaryEl.textContent = buildSummarySentence(list);
+        summaryEl.textContent = list.length
+          ? 'Latest · ' +
+            list[0].spo2 +
+            '% SpO₂ · ' +
+            (list[0].pulse ?? '—') +
+            ' bpm · ' +
+            formatTimestamp(list[0].measured_at)
+          : '';
 
         if (list.length === 0) {
           renderSpo2Chart([]);
@@ -445,7 +358,7 @@
 
         tbody.innerHTML = list
           .map((r) => {
-            const timeLabel = `${formatRelativeTime(r.measured_at)} (${formatTimestamp(r.measured_at)})`;
+            const timeLabel = formatTimestamp(r.measured_at);
             return `
               <tr>
                 <td>${renderFlagBadge(r.flag)}</td>
@@ -460,6 +373,7 @@
 
         tableWrap.classList.remove('hidden');
       } catch (err) {
+        if (ticket !== request) return;
         loadingEl.classList.add('hidden');
         errorEl.textContent = err?.message || 'Failed to load patient readings.';
         errorEl.classList.remove('hidden');

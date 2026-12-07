@@ -1,61 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CareConnect — Patient Detail</title>
-  <link rel="stylesheet" href="/shared/style.css">
-  <link rel="stylesheet" href="doctor.css">
-  <script src="/shared/mock-data.js"></script>
-  <script src="/shared/api.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a id="back-link" href="patients.html" class="back-link">← Back to patients</a>
-      <button id="logout-btn" class="secondary">Log out</button>
-    </div>
-  </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareConnect — Patient Detail</title>
+    <link rel="stylesheet" href="/shared/style.css" />
+    <link rel="stylesheet" href="doctor.css" />
+    <script src="/shared/mock-data.js"></script>
+    <script src="/shared/api.js"></script>
 
-  <main class="container">
-    <div class="detail-header">
-      <div>
-        <h1 id="patient-title">Patient Readings</h1>
-        <p id="chart-summary" class="chart-summary">Analyzing recent readings…</p>
+    <script defer src="/shared/field.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="inline">
+          <strong class="brand">CareConnect</strong><span class="role">Doctor</span>
+        </div>
+        <button class="secondary" id="logout-btn" data-icon="logout">Sign out</button>
       </div>
-      <div class="range-controls" role="group" aria-label="Time range">
-        <button type="button" class="btn-range secondary" data-days="7">7 days</button>
-        <button type="button" class="btn-range" data-days="30">30 days</button>
+    </header>
+    <main class="container">
+      <a id="back-link" class="back-link" href="patients.html">← Patients</a>
+      <div class="detail-header">
+        <div>
+          <h1 id="patient-title">Patient Readings</h1>
+          <p id="chart-summary" class="chart-summary">Analyzing recent readings…</p>
+        </div>
+        <div class="range-controls" role="group" aria-label="Time range">
+          <button type="button" class="btn-range secondary" data-days="7">7 days</button>
+          <button type="button" class="btn-range" data-days="30">30 days</button>
+        </div>
       </div>
-    </div>
 
-    <section class="chart-card">
-      <div class="chart-container">
-        <canvas id="spo2-chart"></canvas>
+      <section class="chart-card panel" hidden>
+        <h2>Blood oxygen (%)</h2>
+        <p class="meta">Demo flag limits at 92% and 95%</p>
+        <div class="chart-container">
+          <canvas id="spo2-chart"></canvas>
+        </div>
+      </section>
+
+      <div id="readings-loading" class="state-box muted">Loading readings…</div>
+      <div id="readings-empty" class="state-box muted hidden">
+        No readings recorded in this period.
       </div>
-    </section>
+      <div id="readings-error" class="error error-msg hidden"></div>
 
-    <div id="readings-loading" class="state-box muted">Loading readings…</div>
-    <div id="readings-empty" class="state-box muted hidden">No readings recorded in this period.</div>
-    <div id="readings-error" class="error error-msg hidden"></div>
+      <div class="table-wrap hidden" id="readings-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>SpO₂</th>
+              <th>Pulse (bpm)</th>
+              <th>Time</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="readings-tbody"></tbody>
+        </table>
+      </div>
+    </main>
 
-    <div class="table-wrap hidden" id="readings-table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>SpO₂</th>
-            <th>Pulse</th>
-            <th>Time</th>
-            <th>Source</th>
-          </tr>
-        </thead>
-        <tbody id="readings-tbody"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <script src="doctor.js"></script>
-</body>
+    <script src="doctor.js"></script>
+  </body>
 </html>

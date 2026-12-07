@@ -6,6 +6,7 @@ const { requireAuth } = require('../middleware/auth');
 const { parseDays } = require('../middleware/validate');
 const { flagSpo2 } = require('../rules/spo2');
 
+const { transaction, alert } = require('../emergency');
 const router = express.Router();
 
 const ALLOWED_TYPE = 'spo2';
@@ -69,20 +70,27 @@ router.post(
     const patientId = req.user.id;
 
     try {
-      const { rows } = await db.query(
-        `INSERT INTO readings (patient_id, type, spo2, pulse, measured_at, source)
+      const saved = await transaction(async (client) => {
+        const { rows } = await client.query(
+          `INSERT INTO readings (patient_id, type, spo2, pulse, measured_at, source)
          VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6)
          RETURNING id, type, spo2, pulse, measured_at, source`,
-        [patientId, type, spo2, pulse, measuredAt, source]
-      );
-      return res.status(201).json(formatReading(rows[0]));
+          [patientId, type, spo2, pulse, measuredAt, source],
+        );
+        const row = rows[0];
+        if (flagSpo2(Number(row.spo2)).level === 'red') {
+          await alert(client, patientId, 'reading-' + row.id, row.id);
+        }
+        return formatReading(row);
+      });
+      return res.status(201).json(saved);
     } catch (err) {
       if (err && err.code === PG_UNIQUE_VIOLATION && measuredAt) {
         const existing = await db.query(
           `SELECT id, type, spo2, pulse, measured_at, source
            FROM readings
            WHERE patient_id = $1 AND type = $2 AND measured_at = $3::timestamptz`,
-          [patientId, type, measuredAt]
+          [patientId, type, measuredAt],
         );
         if (existing.rows.length > 0) {
           return res.status(200).json(formatReading(existing.rows[0]));
@@ -90,7 +98,7 @@ router.post(
       }
       throw err;
     }
-  })
+  }),
 );
 
 router.get(
@@ -104,10 +112,10 @@ router.get(
          AND type = 'spo2'
          AND measured_at >= now() - make_interval(days => $2)
        ORDER BY measured_at DESC, id DESC`,
-      [req.user.id, days]
+      [req.user.id, days],
     );
     res.json(rows.map(formatReading));
-  })
+  }),
 );
 
 module.exports = { path: '/readings', router };

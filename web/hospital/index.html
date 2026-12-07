@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CareConnect | Hospital</title>
+    <link rel="stylesheet" href="/shared/style.css" />
+    <link rel="stylesheet" href="/shared/alerts.css" />
+    <script defer src="/shared/field.js"></script>
+    <script defer src="/shared/alerts.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="inline">
+          <strong class="brand">CareConnect</strong><span class="role">Hospital</span>
+        </div>
+        <button class="secondary" id="logout" hidden data-icon="logout">Sign out</button>
+      </div>
+    </header>
+    <main id="desk" hidden class="stack">
+      <div class="between">
+        <div>
+          <h1 id="title"></h1>
+          <p id="connection" class="meta"></p>
+        </div>
+        <details class="settings">
+          <summary>Alert settings</summary>
+          <div class="stack">
+            <button id="sound" class="secondary">Enable alert sound</button
+            ><button id="desktop" class="secondary">Enable browser alerts</button
+            ><small>Keep this tab open for updates.</small>
+          </div>
+        </details>
+      </div>
+      
+      <p id="error" role="alert"></p>
+      <div id="invitations" hidden></div>
+      <nav id="totals" aria-label="Filter alerts"></nav>
+      <div id="cases"></div>
+      <details id="people" class="panel" hidden>
+        <summary>Family connections</summary>
+        <div id="connected"></div>
+      </details>
+    </main>
+    <main class="auth" id="auth">
+      <nav class="roles" aria-label="Sign in as"></nav>
+      <h1>Hospital sign in</h1>
+      <form id="login">
+        <label>Email<input id="email" type="email" autocomplete="username" required /></label
+        ><label
+          >Password<input id="password" type="password" autocomplete="current-password" required
+        /></label>
+        <p id="loginError" role="alert"></p>
+        <button>Sign in</button>
+      </form>
+    </main>
+  </body>
+</html>

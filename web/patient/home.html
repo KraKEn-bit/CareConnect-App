@@ -6,55 +6,111 @@
     <title>CareConnect | Patient</title>
     <link rel="stylesheet" href="/shared/style.css" />
     <link rel="stylesheet" href="patient.css" />
+    <script defer src="/shared/field.js"></script>
     <script defer src="/shared/mock-data.js"></script>
     <script defer src="/shared/api.js"></script>
     <script defer src="scan.js"></script>
     <script defer src="patient.js"></script>
+    <script defer src="sos.js"></script>
+    <script defer src="contacts.js"></script>
   </head>
   <body>
     <header>
-      <nav>
-        <strong class="brand">CareConnect</strong><button class="secondary" id="logout">Sign out</button>
-      </nav>
+      <div class="bar">
+        <div class="inline">
+          <strong class="brand">CareConnect</strong><span class="role">Patient</span>
+        </div>
+        <button class="secondary" id="logout" data-icon="logout">Sign out</button>
+      </div>
     </header>
-    <main>
-      <p id="mock" hidden>Demo mode · Sample readings reset on reload</p>
+    <main class="stack">
+      <p id="mock" hidden>Sample readings reset on reload.</p>
       <h1 id="name">My readings</h1>
+      <section id="emergency" hidden aria-label="Emergency response">
+        <div class="incident">
+          <div>
+            
+            
+            
+            <p id="routingWarning" class="red" role="status"></p>
+          </div>
+          <div class="trigger">
+            <button class="danger" id="sos" data-icon="sos">Send SOS</button>
+            
+          </div>
+        </div>
+        <p id="sosFeedback" role="status"></p>
+      </section>
       <p id="message" role="status">Loading readings…</p>
-      <div class="grid">
-        <section class="latest">
-          <h2>Latest reading</h2>
-          <p id="time"></p>
+      <div class="workspace">
+        <section class="panel latest">
+          <div class="between">
+            <h2>Latest reading</h2>
+            <span id="status"></span>
+          </div>
+          <p class="meta"><span id="time"></span><strong id="saved" role="status"></strong></p>
           <div class="values">
             <div>Blood oxygen<strong id="oxygen">—</strong></div>
             <div>Pulse<strong id="rate">—</strong></div>
           </div>
-          <span id="status"></span>
           <div class="actions">
-            <button id="manual">Enter manually</button
-            ><button class="secondary" id="scan">Scan oximeter</button>
+            <button id="manual" data-icon="add" disabled>Add reading</button
+            ><button id="scan" class="secondary" data-icon="camera" disabled>Scan oximeter</button>
           </div>
         </section>
-        <section>
-          <h2>Oxygen trend</h2>
-          <p>SpO₂ (%) · Last 7 days</p>
+        <section class="panel trend">
+          <div class="between">
+            <h2>Blood oxygen (%)</h2>
+            <small>Last 7 days</small>
+          </div>
           <canvas id="chart" role="img" aria-label="Oxygen readings over seven days"></canvas>
           <p id="emptyTrend" hidden>No readings this week.</p>
         </section>
+        <section class="panel support" id="support" hidden>
+          <details id="historyPanel" hidden>
+            <summary>Alert activity</summary>
+            <strong id="caseStatus" role="status"></strong><small hidden id="incidentLabel"></small><p id="caseInfo" class="meta"></p><div id="familyStatus"></div><ol id="caseEvents"></ol>
+          </details>
+          <details id="settings">
+            <summary>Emergency contacts</summary>
+            <div class="stack">
+              <h3>Hospitals</h3>
+              <p hidden id="contactCount"></p><div id="hospitalList"></div>
+              <button id="saveHospitals" disabled>Save hospitals</button>
+              <h3>Trusted contacts</h3>
+              <div id="links"></div>
+              <label
+                >Relationship<input
+                  id="relationship"
+                  maxlength="40"
+                  placeholder="Mother, brother or friend"
+              /></label>
+              <label
+                >Contact account email<input id="careEmail" type="email" autocomplete="off"
+              /></label>
+              <small>Invited contacts can see open and future alerts once they join.</small>
+              <div class="actions">
+                <button id="inviteCare">Invite contact</button
+                ><button class="secondary" id="reloadContacts">Refresh list</button>
+              </div>
+              <p id="contactMessage" role="status"></p>
+            </div>
+          </details>
+        </section>
+        <section class="panel recent">
+          <div class="between">
+            <h2>Recent readings</h2>
+            <small>Last 30 days</small>
+          </div>
+          <ol id="history"></ol>
+        </section>
       </div>
-      <section>
-        <h2>Recent readings</h2>
-        <p>Up to 10 readings from the last 30 days</p>
-        <ol id="history"></ol>
-      </section>
     </main>
     <dialog aria-labelledby="title">
       <form id="entry">
         <h2 id="title">Add a reading</h2>
         <div id="camera" hidden>
-          <label
-            >Take or choose a photo<input type="file" accept="image/*" id="photo"
-          /></label>
+          <label>Take or choose a photo<input type="file" accept="image/*" id="photo" /></label>
           <img id="preview" hidden alt="Oximeter display" />
           <p id="progress" role="status"></p>
           <button type="button" id="retry" hidden>Try another photo</button>
@@ -71,7 +127,13 @@
               required
           /></label>
           <label
-            >Pulse (bpm)<input id="pulse" type="number" inputmode="numeric" min="20" max="250" required
+            >Pulse (bpm)<input
+              id="pulse"
+              type="number"
+              inputmode="numeric"
+              min="20"
+              max="250"
+              required
           /></label>
           <label
             >Measured at (local time)<input id="measured" type="datetime-local" step="1" required
