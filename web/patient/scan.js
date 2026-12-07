@@ -1,6 +1,5 @@
 let scanVersion = 0;
 let previewUrl;
-let scannerScript;
 
 function showReadingFields(visible) {
   byId('fields').hidden = !visible;
@@ -15,71 +14,46 @@ function clearScan() {
   byId('preview').hidden = true;
   byId('preview').removeAttribute('src');
 }
-
-function loadScanner() {
-  if (!scannerScript) {
-    scannerScript = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-      script.onload = resolve;
-      script.onerror = () => {
-        scannerScript = null;
-        reject(new Error('Scanner unavailable'));
-      };
-      document.head.append(script);
-    });
-  }
-  return scannerScript;
+// Re-encode without EXIF. The second view is rotated to check orientation consistency.
+function views(img){
+ for(const side of [1600,1280,960,720]){
+ const scale=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));
+ const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale);
+ const images=[false,true].map(turn=>{
+ const c=document.createElement('canvas');c.width=turn?h:w;c.height=turn?w:h;
+ const ctx=c.getContext('2d');if(turn){ctx.translate(h,0);ctx.rotate(Math.PI/2)}
+ ctx.drawImage(img,0,0,w,h);return c.toDataURL('image/jpeg',.9);
+ });
+ if(images.join('').length<950000)return images;
+ }
+ throw Error('Crop closer to the display and retry.');
 }
-
-async function scanPhoto() {
-  clearScan();
-  const version = scanVersion;
-  const file = byId('photo').files[0];
-  const progress = byId('progress');
-  byId('problem').textContent = '';
-  showReadingFields(false);
-  byId('title').textContent = 'Scan oximeter';
-  byId('spo2').value = byId('pulse').value = '';
-  if (!file) return;
-  byId('photo').value = '';
-  const preview = byId('preview');
-  preview.src = previewUrl = URL.createObjectURL(file);
-  preview.hidden = false;
-  progress.textContent = 'Reading the display… You can cancel and type instead.';
-  byId('fallback').hidden = false;
-  let worker;
-  try {
-    await preview.decode();
-    await loadScanner();
-    if (version !== scanVersion) return;
-    const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1800 / Math.max(preview.naturalWidth, preview.naturalHeight));
-    canvas.width = Math.round(preview.naturalWidth * scale);
-    canvas.height = Math.round(preview.naturalHeight * scale);
-    const context = canvas.getContext('2d');
-    context.filter = 'grayscale(1) contrast(160%)';
-    context.drawImage(preview, 0, 0, canvas.width, canvas.height);
-    worker = await Tesseract.createWorker('eng');
-    await worker.setParameters({ tessedit_char_whitelist: '0123456789 ', tessedit_pageseg_mode: '11' });
-    const { data } = await worker.recognize(canvas);
-    if (version !== scanVersion) return;
-    const values = (data.text.match(/\d+/g) || []).map(Number);
-    const oxygen = values.findIndex((n) => n >= 70 && n <= 100);
-    const pulse = values.find((n, i) => i !== oxygen && n >= 30 && n <= 200);
-    if (oxygen < 0 || pulse === undefined) throw new Error('Incomplete scan');
-    byId('spo2').value = values[oxygen];
-    byId('pulse').value = pulse;
-    showReadingFields(true);
-    byId('title').textContent = 'Check your scan';
-    byId('fallback').hidden = true;
-    progress.textContent =
-      'These are estimates. Check both numbers and their order against the photo. Correct them before saving.';
-  } catch {
-    if (version !== scanVersion) return;
-    progress.textContent = 'Could not read both numbers. Check your connection or try a closer photo without glare.';
-    byId('retry').hidden = false;
-  } finally {
-    if (worker) await worker.terminate();
-  }
+async function scanPhoto(){
+ clearScan();
+ const version=scanVersion,file=byId('photo').files[0],preview=byId('preview'),progress=byId('progress');
+ showReadingFields(false);
+ byId('problem').textContent='';
+ byId('spo2').value=byId('pulse').value='';
+ if(!file)return;
+ byId('photo').value='';
+ preview.src=previewUrl=URL.createObjectURL(file);preview.hidden=false;
+ byId('fallback').hidden=false;
+ progress.textContent='Checking scanner…';
+ try{
+ await preview.decode();
+ const config=await CC.api('GET','/scan');
+ if(version!==scanVersion)return;
+ if(!config.enabled)throw Error('Vision model not configured. Enter the reading manually.');
+ if(!confirm('Send two views of this photo through CareConnect to '+config.provider+' for digit recognition? The photo may contain health information. Cancel to keep it on this device.')){progress.textContent='Photo not sent.';return}
+ progress.textContent='Checking labels and digits…';
+ const result=await CC.api('POST','/scan',{images:views(preview)});
+ if(version!==scanVersion)return;
+ if(!result.spo2&&!result.pulse)throw Error('Labels or digits unclear. Include both labels and the full display.');
+ byId('spo2').value=result.spo2??'';
+ byId('pulse').value=result.pulse??'';
+ showReadingFields(true);
+ byId('title').textContent='Verify the reading';
+ progress.textContent='Compare both fields with the device. Fill missing values only if clearly readable. Otherwise retake.';
+ }catch(e){if(version===scanVersion)progress.textContent=e.message||'Scan failed.'}
+ finally{if(version===scanVersion)byId('retry').hidden=false}
 }

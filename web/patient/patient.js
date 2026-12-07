@@ -124,7 +124,7 @@ function openEntry(photo) {
   byId('measured').value = localTime(openedAt);
   byId('problem').textContent = '';
   byId('progress').textContent =
-    'Choose a clear photo showing both numbers. Scanning requires internet access.';
+    'Use a clear Jumper display photo without flash.';
   showReadingFields(!photo);
   byId('save').textContent = photo ? 'Confirm and save' : 'Save reading';
   if (!dialog.open) dialog.showModal();
