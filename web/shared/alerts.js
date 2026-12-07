@@ -222,6 +222,15 @@
     const type = c.latest_sos ? 'Patient SOS' : c.sos ? 'Flagged reading + SOS' : 'Flagged reading';
     node(info,'div','kicker',c.sos?'SOS':'Reading alert');
     node(info, 'h2', '', c.patient);
+    if(c.location){
+      const {lat,lng,accuracy,at}=c.location;
+      node(info,'p','meta','Last shared · '+new Date(at).toLocaleString()+' · ±'+Math.ceil(accuracy)+' m');
+      const link=line(info,'a','Open in Google Maps');
+      link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng);
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.style.cssText='display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline';
+    }
     if(!staff)node(info, 'p', 'meta', 'Received ' + stamp(c.created_at));
     if (staff && rows.some(r=>r.hospital!==c.hospital)) node(info, 'p', 'meta', c.hospital);
     const vitals = node(box, 'div', 'measurement');

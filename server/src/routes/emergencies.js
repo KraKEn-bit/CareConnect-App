@@ -20,6 +20,24 @@ router.post(
   }),
 );
 
+router.post('/:id/location', requireAuth('patient'), run(async (req,res)=>{
+  const {id}=req.params;
+  const {lat,lng,accuracy,at,remove}=req.body || {};
+  if(!/^\d{1,18}$/.test(id)) throw httpError(400,'Invalid alert');
+  let value=null;
+  if(remove!==true){
+    if(![lat,lng,accuracy,at].every(Number.isFinite) || Math.abs(lat)>90 ||
+       Math.abs(lng)>180 || accuracy<0 || Math.abs(Date.now()-at)>120000)
+      throw httpError(400,'Invalid or stale location. Check your device clock and retry.');
+    value={lat,lng,accuracy,at};
+  }
+  const result=await db.query(`UPDATE emergency_cases c SET sos_location=$3::jsonb
+    WHERE c.id=$1 AND c.patient_id=$2 AND c.status IN ('pending','accepted')
+    AND EXISTS(SELECT 1 FROM emergency_events e WHERE e.case_id=c.id AND e.reading_id IS NULL)
+    RETURNING id`,[id,req.user.id,value]);
+  if(!result.rowCount)throw httpError(409,'Active SOS unavailable');
+  res.json({ok:true});
+}));
 router.get(
   '/',
   run(async (req, res) => {
@@ -31,6 +49,9 @@ router.get(
     }[req.user.role];
     const { rows } = await db.query(
       `SELECT c.id,c.status,u.name AS patient,
+    CASE WHEN c.status <> 'resolved' AND
+      ($2 <> 'hospital_staff' OR c.responding_hospital_id IS NULL OR c.responding_hospital_id=a.hospital_id)
+      THEN c.sos_location END AS location,
     CASE WHEN $2='patient' THEN (SELECT json_agg(json_build_object('name',f.name,'relationship',pc.relationship,'seen',x.acknowledged_at) ORDER BY f.id)
       FROM active_case_contacts x JOIN users f ON f.id=x.caregiver_id
       JOIN patient_caregivers pc ON pc.caregiver_id=f.id AND pc.patient_id=c.patient_id WHERE x.case_id=c.id) END AS family,h.name AS owner,
