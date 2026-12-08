@@ -8,3 +8,4 @@ app.listen(port, '0.0.0.0', () => {
   console.log(`  Doctor dashboard: http://localhost:${port}/doctor/`);
   console.log(`  Patient app:      http://localhost:${port}/patient/`);
 });
+require('./push').start();

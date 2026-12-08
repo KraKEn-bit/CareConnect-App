@@ -22,7 +22,17 @@
     if (!response.ok) throw Error(data.error || 'Request failed');
     return data;
   }
-  function logout() {
+  let exiting=false;
+  async function logout() {
+    if(exiting)return;
+    exiting=true;
+    try{
+      const reg=await navigator.serviceWorker?.getRegistration(location.href);
+      const sub=await reg?.pushManager?.getSubscription();
+      if(sub){
+        await Promise.allSettled([api('push/disable',sub.toJSON()),sub.unsubscribe()]);
+      }
+    }catch{}
     sessionStorage.removeItem(key);
     location.reload();
   }
@@ -51,7 +61,7 @@
     return el;
   }
   let audio = null,
-    desktop = false,
+
     known = new Set(),
     lastLinks = '';
   function beep() {
@@ -80,19 +90,46 @@
     beep();
     $('sound').textContent = 'Mute alert sound';
   };
-  $('desktop').onclick = async () => {
-    if (desktop) {
-      desktop = false;
-      $('desktop').textContent = 'Enable browser alerts';
-      return;
-    }
-    if (!window.Notification || (await Notification.requestPermission()) !== 'granted') {
-      $('error').textContent = 'Browser alerts unavailable. Keep the dashboard visible.';
-      return;
-    }
-    desktop = true;
-    $('desktop').textContent = 'Disable browser alerts';
-  };
+  async function setupPush(){
+    const button=$('desktop'), status=$('pushStatus');
+    button.disabled=true;
+    try{
+      if(!isSecureContext || !navigator.serviceWorker || !window.PushManager || !window.Notification)
+        throw Error('Use a supported browser over HTTPS or localhost.');
+      const config=await api('push');
+      if(!config.key)throw Error('Background alerts are disabled on this server.');
+      const scope=staff?'/hospital/':'/caregiver/';
+      await navigator.serviceWorker.register(scope+'push-worker.js',{scope});
+      const reg=await navigator.serviceWorker.ready;
+      navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='refresh-alerts')refresh();});
+      let sub=await reg.pushManager.getSubscription();
+      let on=sub && (await api('push/status',sub.toJSON())).on;
+      function paint(){
+        button.textContent=on?'Disable background alerts':'Enable background alerts';
+        status.textContent=on?'Enabled on this browser. Delivery depends on device settings.':'Sound requires an open tab.';
+        button.disabled=false;
+      }
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{
+          if(on){
+            await api('push/disable',sub.toJSON());
+            await sub.unsubscribe();
+            sub=null;on=false;
+          }else{
+            if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications in site settings.');
+            if(sub)await sub.unsubscribe();
+            sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:config.key});
+            await api('push/enable',sub.toJSON());
+            on=true;
+          }
+          paint();
+        }catch(e){status.textContent=e.message;button.disabled=false;}
+      };
+      paint();
+    }catch(e){status.textContent=e.message;}
+  }
+  setupPush();
   const stamp = (value) =>
     new Date(value).toLocaleString([], {
       month: 'short',
@@ -351,15 +388,6 @@
         } catch {
           $('error').textContent = 'Sound unavailable.';
         }
-        if (desktop)
-          try {
-            new Notification('CareConnect demo', {
-              body: staff ? 'Hospital queue updated.' : 'Contact update available.',
-              tag: 'careconnect-' + role,
-            });
-          } catch {
-            $('error').textContent = 'Browser notification unavailable.';
-          }
       }
       known = new Set(nextKeys);
       render();
