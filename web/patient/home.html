@@ -7,12 +7,14 @@
     <link rel="stylesheet" href="/shared/style.css" />
     <link rel="stylesheet" href="patient.css" />
     <script defer src="/shared/field.js"></script>
+    <script defer src="/shared/room.js"></script>
     <script defer src="/shared/mock-data.js"></script>
     <script defer src="/shared/api.js"></script>
     <script defer src="scan.js"></script>
     <script defer src="patient.js"></script>
     <script defer src="sos.js"></script>
     <script defer src="contacts.js"></script>
+    <script defer src="notifications.js"></script>
   </head>
   <body>
     <header>
@@ -67,13 +69,10 @@
           <p id="emptyTrend" hidden>No readings this week.</p>
         </section>
         <section class="panel support" id="support" hidden>
-          <details id="historyPanel" hidden>
-            <summary>Alert activity</summary>
-            <strong id="caseStatus" role="status"></strong><small hidden id="incidentLabel"></small><p id="caseInfo" class="meta"></p><div id="familyStatus"></div><ol id="caseEvents"></ol>
-          </details>
           <details id="settings">
             <summary>Emergency contacts</summary>
             <div class="stack">
+              <button type="button" class="secondary" id="roomPush">Enable message alerts</button><small id="pushNote" role="status"></small>
               <h3>Hospitals</h3>
               <p hidden id="contactCount"></p><div id="hospitalList"></div>
               <button id="saveHospitals" disabled>Save hospitals</button>

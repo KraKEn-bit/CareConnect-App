@@ -416,3 +416,31 @@ dialog .actions {
 .record[data-level=green],.latest[data-level=green],#history li[data-level=green],.data-table tr:has(.green){background:#d9f5e2;border-color:#247348}
 .green{color:#10592f}
 #history li[data-level]{padding:12px}
+
+/* Consistent action spacing and readable numbers on narrow displays. */
+body {font-variant-numeric:tabular-nums}
+body main {max-width:1080px;margin-inline:auto}
+body :is(button,summary,input,select,textarea){font-size:1rem}
+body :is(button,summary,select){min-height:48px}
+body :is(button,input,select,textarea){max-width:100%;box-sizing:border-box}
+body :is(.panel,.record,dialog){box-shadow:none;border-radius:6px}
+body .record :is(.identity,.measurement,.decision,.controls){min-width:0;overflow-wrap:anywhere}
+body .record .controls{display:grid;gap:8px}
+body .record .controls button{width:100%;margin:0}
+body #routingWarning:empty,body #pushNote:empty,body #sosFeedback:empty{display:none}
+body .er{max-height:90dvh;overflow:auto}
+body .er nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body .er nav>*{width:100%;min-width:0;margin:0}
+body .er .thread article{display:block;overflow-wrap:anywhere}
+body .er .thread p{line-height:1.45}
+body .er form textarea{margin:0}
+@media(max-width:600px){
+ body main.stack{gap:12px;padding-inline:14px}
+ body main h1{font-size:1.55rem;margin-block:4px}
+ body header .bar{padding:8px 14px}
+ body .er{padding:14px}
+ body .er h2{font-size:1.35rem}
+ body .er nav{grid-template-columns:1fr}
+ body .er form{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ body .er form textarea{width:100%;min-width:0}
+}

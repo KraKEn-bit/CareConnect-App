@@ -181,6 +181,7 @@
             await links();
           } catch (err) {
             $('error').textContent = err.message;
+        const warning=document.querySelector('.er [role=alert]');if(warning)warning.textContent=err.message;
           }
         };
       }
@@ -189,8 +190,8 @@
     $('invitations').hidden = !$('invitations').children.length;
     lastLinks = JSON.stringify(contacts);
   }
-  const tabs = staff ? ['Open', 'Resolved'] : ['Unseen', 'Seen'];
-  const archived = (c) => (staff ? c.status === 'resolved' : Boolean(c.acknowledged_at));
+  const tabs = ['Open','Resolved'];
+  const archived = c => c.status === 'resolved';
   const buttons = tabs.map((name, i) => {
     const b = line($('totals'), 'button', name);
     b.onclick = () => {
@@ -243,6 +244,7 @@
         notice.textContent = label + ' confirmed for ' + c.patient;
       } catch (err) {
         $('error').textContent = err.message;
+        const warning=document.querySelector('.er [role=alert]');if(warning)warning.textContent=err.message;
       } finally {
         b.disabled = offline;
         refresh();
@@ -259,15 +261,6 @@
     const type = c.latest_sos ? 'Patient SOS' : c.sos ? 'Flagged reading + SOS' : 'Flagged reading';
     node(info,'div','kicker',c.sos?'SOS':'Reading alert');
     node(info, 'h2', '', c.patient);
-    if(c.location){
-      const {lat,lng,accuracy,at}=c.location;
-      node(info,'p','meta','Last shared · '+new Date(at).toLocaleString()+' · ±'+Math.ceil(accuracy)+' m');
-      const link=line(info,'a','Open in Google Maps');
-      link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng);
-      link.target='_blank';
-      link.rel='noopener noreferrer';
-      link.style.cssText='display:inline-flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline';
-    }
     if(!staff)node(info, 'p', 'meta', 'Received ' + stamp(c.created_at));
     if (staff && rows.some(r=>r.hospital!==c.hospital)) node(info, 'p', 'meta', c.hospital);
     const vitals = node(box, 'div', 'measurement');
@@ -302,7 +295,8 @@
         : state === 'resolved'
           ? 'Resolved · ' + c.owner
           : 'Accepted · ' + c.owner;
-    if(!staff||state!=='pending'||c.overdue)node(decision, 'strong', 'state', status);
+    if(c.stalled)node(decision,'strong','red','Hospital update overdue');
+    if(!c.stalled&&(!staff||state!=='pending'||c.overdue))node(decision, 'strong', 'state', status);
     const actions = node(decision, 'div', 'controls');
     if (staff) {
       if (state === 'pending') action(actions, c, 'claim');
@@ -310,15 +304,26 @@
         action(actions, c, 'resolve');
         action(actions, c, 'release');
       }
-      const details = node(box, 'details', 'timeline');
-      details.dataset.history = c.id + '-' + c.hospital_id;
-      details.open = Boolean(
-        document.querySelector('[data-history="' + details.dataset.history + '"]')?.open,
-      );
-      const summary=line(details,'summary','Details');summary.dataset.focus='history-'+details.dataset.history;line(details,'p','Signed in as '+session.user.name);
-    } else if (c.acknowledged_at)
-      node(decision, 'p', 'meta', 'Seen by you · ' + stamp(c.acknowledged_at));
-    else action(actions, c, 'ack');
+    } else if (!c.acknowledged_at && state!=='resolved') action(actions,c,'ack');
+    if(!staff || own){
+      const b=line(actions,'button',state==='resolved'?'View incident record':'Open emergency room');
+      b.className='secondary';
+      b.onclick=()=>openRoom(c,api,(parent,current)=>{
+        if(staff){
+          const select=document.createElement('select');select.style.minHeight='48px';select.setAttribute('aria-label','Hospital update');
+          for(const label of ['Choose update','Patient contacted','Assistance arranged','Team arrived'])select.add(new Option(label,label));
+          parent.append(select);
+          const save=line(parent,'button','Log update');
+          save.onclick=async()=>{
+            if(!select.selectedIndex)return select.focus();
+            save.disabled=true;
+            try{await api('emergencies/'+current.id+'/progress',{detail:select.value,version:current.version,assignment:current.assignment,hospital_id:current.hospital_id});save.textContent='Recorded';}
+            catch(e){save.textContent='Retry update';save.disabled=false;}
+          };
+          action(parent,current,'resolve');action(parent,current,'release');}
+        else if(!current.acknowledged_at)action(parent,current,'ack');
+      });
+    }
     return box;
   }
   function render() {

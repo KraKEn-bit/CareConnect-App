@@ -8,9 +8,13 @@
     parent.append(el);
     return el;
   }
+  let retry;
   async function load() {
+    clearTimeout(retry);
     try {
       const data = await CC.api('GET', '/contacts');
+      if(!Array.isArray(data.hospitals)||!Array.isArray(data.caregivers))throw Error('Check patient sign-in.');
+      if($('contactMessage').dataset.failed){$('contactMessage').textContent='';delete $('contactMessage').dataset.failed;}
       $('hospitalList').replaceChildren();
       for (const h of data.hospitals) {
         const label = add($('hospitalList'), 'label', '');
@@ -61,7 +65,10 @@
       $('saveHospitals').disabled = false;
       $('contactCount').classList.toggle('red', !data.hospitals.some((h) => h.selected));
     } catch (err) {
-      $('routingWarning').textContent = 'Cannot verify selected contacts.';
+      $('routingWarning').textContent = 'Recipients unconfirmed · Check emergency contacts';
+      $('saveHospitals').disabled=true;
+      $('contactMessage').dataset.failed='1';
+      retry=setTimeout(load,15000);
       $('contactMessage').textContent = err.message;
     }
   }

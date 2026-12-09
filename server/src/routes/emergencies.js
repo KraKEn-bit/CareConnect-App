@@ -49,6 +49,7 @@ router.get(
     }[req.user.role];
     const { rows } = await db.query(
       `SELECT c.id,c.status,u.name AS patient,
+    EXISTS(SELECT FROM followup_due f WHERE f.id=c.id AND f.overdue) AS stalled,
     CASE WHEN c.status <> 'resolved' AND
       ($2 <> 'hospital_staff' OR c.responding_hospital_id IS NULL OR c.responding_hospital_id=a.hospital_id)
       THEN c.sos_location END AS location,
@@ -59,6 +60,7 @@ router.get(
     (c.status='pending' AND now()>=c.waiting_since+interval '60 seconds') AS overdue,
     (SELECT json_agg(log ORDER BY log.at) FROM (
       SELECT happened_at AS at,description AS detail FROM response_history WHERE case_id=c.id AND description<>'Caregiver acknowledged'
+      UNION ALL SELECT l.at,coalesce(v.name||' · ','')||l.detail FROM incident_log l LEFT JOIN users v ON v.id=l.actor WHERE l.case_id=c.id AND l.kind IN ('progress','overdue','seen')
       UNION ALL SELECT t.created_at,CASE WHEN t.reading_id IS NULL THEN 'Patient SOS' ELSE 'Flagged reading' END FROM emergency_events t WHERE t.case_id=c.id
     ) log) AS timeline,
     c.revision AS assignment,e.id AS version,e.created_at,e.reading_id IS NULL AS latest_sos,
@@ -106,7 +108,16 @@ router.post(
       if (current.rows[0]?.id !== String(version)) throw changed();
       if (staff && String(req.body.assignment) !== current.rows[0].revision) throw changed();
       let result;
-      if (staff && action === 'claim') {
+      await client.query("SELECT set_config('cc.actor',$1,true)",[String(req.user.id)]);
+      if(staff && action==='progress'){
+        const detail=req.body.detail;
+        if(!['Patient contacted','Assistance arranged','Team arrived'].includes(detail))throw httpError(400,'Choose an update');
+        result=await client.query(`INSERT INTO incident_log(case_id,kind,actor,hospital,assignment,detail)
+          SELECT c.id,'progress',$3::int,$2::int,c.revision,$4 FROM emergency_cases c
+          JOIN active_case_contacts a ON a.case_id=c.id AND a.hospital_id=c.responding_hospital_id
+          JOIN hospital_members m ON m.hospital_id=a.hospital_id AND m.active
+          WHERE c.id=$1 AND c.status='accepted' AND a.hospital_id=$2 AND m.user_id=$3`,[id,hospital_id,req.user.id,detail]);
+      }else if (staff && action === 'claim') {
         result = await client.query('SELECT * FROM claim_emergency_case($1,$2,$3)', [
           id,
           hospital_id,
@@ -132,7 +143,7 @@ router.post(
         result = await client.query(
           `UPDATE case_recipients r SET acknowledged_at=COALESCE(r.acknowledged_at,now())
         FROM active_case_contacts a JOIN emergency_cases c ON c.id=a.case_id
-        WHERE r.id=a.recipient_id AND c.id=$1 AND a.caregiver_id=$2`,
+        WHERE r.id=a.recipient_id AND c.id=$1 AND a.caregiver_id=$2 AND c.status<>'resolved'`,
           [id, req.user.id],
         );
       } else throw httpError(403, 'Action unavailable');
