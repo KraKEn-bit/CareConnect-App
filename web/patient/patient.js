@@ -193,7 +193,8 @@ async function home() {
   const login = CC.getLogin();
   if (login?.user?.role !== 'patient' || (login.token === 'mock-token') !== CC.MOCK)
     return go('./');
-  byId('logout').onclick = () => {
+  byId('logout').onclick = async () => {
+    try {const reg=await navigator.serviceWorker?.getRegistration(location.href);const sub=await reg?.pushManager.getSubscription();if(sub)await sub.unsubscribe();} catch {}
     CC.logout();
     go('./');
   };

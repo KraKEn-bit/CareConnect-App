@@ -58,89 +58,42 @@
       }
     }
   }
+  const rooms=document.createElement('div');
+  note.after(rooms);
+  let roomKey='';
+  function renderRooms(rows){
+    const key=JSON.stringify(rows.map(c=>[c.id,c.status,c.owner,c.stalled,c.hospitals]));
+    if(key===roomKey)return;
+    roomKey=key;rooms.replaceChildren();
+    const history=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Past incidents';history.append(summary);
+    for(const c of rows){
+      const closed=c.status==='resolved',b=document.createElement('button');
+      b.className='secondary';b.style.cssText='width:100%;min-height:52px;margin:6px 0';
+      b.textContent=closed?new Date(c.created_at).toLocaleString()+' · '+(c.owner||'Resolved'):'Open emergency room';
+      b.onclick=()=>openRoom(c,(path,body)=>CC.api(body?'POST':'GET','/'+path,body));
+      if(!closed){
+        const state=document.createElement('strong');
+        state.textContent=c.stalled?'Hospital update overdue · '+c.owner:c.owner?'Accepted by '+c.owner:Number(c.hospitals)?'Awaiting hospital acceptance':'No linked hospital';
+        rooms.append(state,b);
+      }else history.append(b);
+    }
+    if(history.children.length>1)rooms.append(history);
+  }
   async function refresh() {
     const current = ++seq;
     try {
       const rows = await CC.api('GET', '/emergencies');
       if (current < displayed) return;
       displayed = current;
-      const c = rows[0];
+      renderRooms(rows);const c = rows[0];
       showLocation(c);
-      const family = c?.family || [];
-      const summary = !c
-        ? ''
-        : family.length
-          ? 'Contacts · ' + c.seen + '/' + family.length + ' marked as seen'
-          : 'No linked contacts for this alert.';
-      const lines = !c
-        ? []
-        : [
-            summary,
-            ...family.map(
-              (f) =>
-                f.relationship +
-                ' · ' +
-                (f.seen ? 'Seen ' + new Date(f.seen).toLocaleString() : 'Unseen'),
-            ),
-          ];
-      const target = $('familyStatus');
-      if (target.dataset.value !== JSON.stringify(lines)) {
-        target.dataset.value = JSON.stringify(lines);
-        target.replaceChildren(
-          ...lines.map((text) => {
-            const p = document.createElement('p');
-            p.textContent = text;
-            return p;
-          }),
-        );
-      }
-      $('historyPanel').hidden = !c;
-      $('caseEvents').replaceChildren(
-        ...(c?.timeline || []).map((event) => {
-          const li = document.createElement('li');
-          li.textContent = new Date(event.at).toLocaleString() + ' · ' + event.detail;
-          return li;
-        }),
-      );
-      const state = c?.status || 'idle';
-      const missing = c && state !== 'resolved' && !Number(c.hospitals);
-      const label = c ? 'Case #' + c.id : 'Hospital response';
-      const status = missing
-        ? 'No hospital linked'
-        : state === 'pending'
-          ? c.overdue
-            ? 'Awaiting hospital response'
-            : 'Awaiting hospital response'
-          : state === 'accepted'
-            ? c.owner + ' accepted'
-            : '';
-      const title = status || (c ? 'Resolved by ' + c.owner : '');
-      const detail = !c
-        ? ''
-        : missing
-          ? 'Select a hospital in Emergency contacts.'
-          : state === 'pending'
-            ? c.hospitals + (Number(c.hospitals) === 1 ? ' hospital inbox' : ' hospital inboxes')
-            : state === 'accepted'
-              ? 'Dispatch unconfirmed'
-              : '';
-      $('emergency').dataset.state = missing ? 'offline' : state;
-      for (const [id, text] of Object.entries({
-        incidentLabel: label,
-        caseStatus: title,
-        caseInfo: detail,
-      }))
-        if ($(id).textContent !== text) $(id).textContent = text;
+      $("emergency").dataset.state=c?.status||"idle";
     } catch {
       if (current < displayed) return;
       displayed = current;
       $('emergency').dataset.state = 'offline';
-      $('incidentLabel').textContent = 'Connection unavailable';
-      $('caseStatus').textContent = 'Hospital status unknown';
-      $('caseInfo').textContent = 'Retrying…';
-      $('familyStatus').textContent = 'Contact updates unavailable.';
-      delete $('familyStatus').dataset.value;
-      $('historyPanel').hidden = true;
+      roomKey="";rooms.textContent="Connection lost. Retrying…";
     }
   }
   $('sos').onclick = async () => {

@@ -1,0 +1,26 @@
+const {PGlite}=require('@electric-sql/pglite'),{pgcrypto}=require('@electric-sql/pglite/contrib/pgcrypto');
+const fs=require('fs'),assert=require('node:assert/strict'),push=require('../src/push');
+(async()=>{
+ const db=new PGlite({extensions:{pgcrypto}});
+ for(const dir of ['migrations','seed'])for(const file of fs.readdirSync('../database/'+dir).sort())if(file.endsWith('.sql'))await db.exec(fs.readFileSync('../database/'+dir+'/'+file,'utf8'));
+ const q=async s=>(await db.query(s)).rows;
+ const [{id:p}]=await q("select id from users where email='patient@demo.com'");
+ const id=await db.transaction(tx=>require('../src/emergency').alert(tx,p,'room-test'));
+ const [{hospital_id:h, user_id:u}]=await q("select hospital_id,user_id from hospital_members order by hospital_id,user_id");
+ await q('select * from claim_emergency_case('+id+','+h+','+u+')');
+ await q("insert into push_devices(user_id,role,endpoint,keys) select id,role,id::text,'{}' from users where role in ('patient','caregiver','hospital_staff')");
+ await q("insert into room_messages(case_id,author,display_name,role,body) values("+id+","+u+",'Staff','hospital_staff','Private content')");
+ const sent=[];
+ const send=async(d,payload)=>{assert(!payload.includes('Private'));sent.push(d.endpoint)};
+ await push.tick(db,send,true);
+ assert(sent.includes(String(p)));assert(!sent.includes(String(u)));
+ const n=sent.length;await push.tick(db,send,true);assert.equal(sent.length,n);
+ await q("update emergency_cases set accepted_at=now()-interval '6 minutes' where id="+id);
+ await q("update emergency_events set created_at=now()-interval '6 minutes' where case_id="+id);
+ await push.reminders(db);await push.reminders(db);await push.tick(db,send,true);
+ assert(sent.length>n);
+ assert.equal((await q('select overdue_count from incident_metrics where case_id='+id))[0].overdue_count,1);
+ await q("insert into incident_log(case_id,assignment,kind,detail) select id,revision,'progress','Patient contacted' from emergency_cases where id="+id);
+ assert.equal((await q('select overdue from followup_due where id='+id))[0].overdue,false);
+ await db.close();console.log('Follow-up checks passed');
+})().catch(e=>{console.error(e.message,e.detail);process.exitCode=1});

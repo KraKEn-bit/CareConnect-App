@@ -1,6 +1,6 @@
 const router=require('express').Router(),db=require('../db'),push=require('../push');
 const {requireAuth}=require('../middleware/auth');
-router.use(requireAuth('hospital_staff','caregiver'),(_,res,next)=>{res.set('Cache-Control','no-store');next();});
+router.use(requireAuth('patient','hospital_staff','caregiver'),(_,res,next)=>{res.set('Cache-Control','no-store');next();});
 router.get('/',(_,res)=>res.json({key:push.enabled?push.publicKey:null}));
 router.post('/:action',async(req,res)=>{
   const {id,role}=req.user,s=req.body||{};
